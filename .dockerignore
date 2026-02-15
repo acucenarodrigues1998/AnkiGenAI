@@ -1,0 +1,117 @@
+# Git and version control
+.git/
+.gitignore
+.github/
+
+# Python
+__pycache__/
+*.py[codz]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+ENV/
+
+# Environment and secrets
+.env
+.envrc
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cursorignore
+.cursorindexingignore
+
+# OS and system files
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+
+# Logs and runtime
+*.log
+logs/
+*.pid
+
+# Testing and coverage
+.coverage
+.pytest_cache/
+htmlcov/
+.tox/
+.nox/
+
+# Project-specific folders
+downloads/
+infra/
+scripts/
+.github/
+
+# Documentation
+docs/_build/
+*.md
+
+# Scripts and tools
+scripts/
+!scripts/build*
+
+# Cache and temporary
+.cache/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.pyre/
+.hypothesis/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Package manager files
+Pipfile.lock
+poetry.lock
+pdm.lock
+pixi.lock
+uv.lock
+
+# Development tools
+.abstra/
+.spyderproject
+.ropeproject
+.scrapy
+.webassets-cache/
+
+# Docker (exclude docker-compose from build context)
+docker-compose*.yml
+docker-compose*.yaml
+Dockerfile.dev
+dockerfile.dev
+
+# CI/CD specific
+.gitlab-ci.yml
+.travis.yml
+.circleci/
+Jenkinsfile
+
+# Local development
+local/
+dev/
+test/
+tests/
+!tests/unit/
+
+# Local tooling
+.vscode
+.idea

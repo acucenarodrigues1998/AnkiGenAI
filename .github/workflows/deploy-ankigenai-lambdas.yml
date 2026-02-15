@@ -1,0 +1,101 @@
+name: Deploy AnkiGenAI Processing Lambdas
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/src/**'
+      - '.github/workflows/deploy-ankigenai-lambdas.yml'
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: stage
+    strategy:
+      matrix:
+        include:
+          - lambda_name: event_controller
+            docker_dir: backend/src/api_gateway
+          - lambda_name: notes_cards_generation
+            docker_dir: backend/src/processing
+          - lambda_name: image_download
+            docker_dir: backend/src/processing
+          - lambda_name: audio_generation
+            docker_dir: backend/src/processing
+          - lambda_name: apkg_generation
+            docker_dir: backend/src/processing
+          - lambda_name: upload_input_images
+            docker_dir: backend/src/api_gateway
+          - lambda_name: get_deck_download
+            docker_dir: backend/src/api_gateway
+          - lambda_name: get_job_status
+            docker_dir: backend/src/api_gateway
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Generate version tag for ${{ matrix.lambda_name }}
+        id: version
+        run: |
+          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-7)
+          VERSION_TAG="v$(date +%Y%m%d)-${SHORT_SHA}"
+          echo "tag=$VERSION_TAG" >> $GITHUB_OUTPUT
+
+      - name: Filter changes for ${{ matrix.lambda_name }}
+        id: check_changes
+        uses: dorny/paths-filter@v2
+        with:
+          filters: |
+            lambda:
+              - '${{ matrix.docker_dir }}/${{ matrix.lambda_name }}/**'
+
+      - name: Build and Push ${{ matrix.lambda_name }} Docker Image
+        if: steps.check_changes.outputs.lambda == 'true'
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          REPO_NAME: ${{ matrix.lambda_name }}
+          DOCKERFILE_DIR: ${{ matrix.docker_dir }}
+        run: |
+          docker build \
+            --platform linux/amd64 \
+            --provenance=false \
+            -t $ECR_REGISTRY/$REPO_NAME:${{ steps.version.outputs.tag }} \
+            -f $DOCKERFILE_DIR/$REPO_NAME/Dockerfile backend
+
+          docker tag \
+            $ECR_REGISTRY/$REPO_NAME:${{ steps.version.outputs.tag }} \
+            $ECR_REGISTRY/$REPO_NAME:latest 
+
+          docker push $ECR_REGISTRY/$REPO_NAME:${{ steps.version.outputs.tag }}
+          docker push $ECR_REGISTRY/$REPO_NAME:latest
+
+      - name: Update ${{ matrix.lambda_name }} Lambda Function
+        if: steps.check_changes.outputs.lambda == 'true'
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          REPO_NAME: ${{ matrix.lambda_name }}
+          FUNCTION_NAME: ${{ matrix.lambda_name }}
+        run: |
+          aws lambda update-function-code \
+            --function-name $FUNCTION_NAME \
+            --image-uri $ECR_REGISTRY/$REPO_NAME:${{ steps.version.outputs.tag }}
+
+          aws lambda wait function-updated \
+            --function-name $FUNCTION_NAME

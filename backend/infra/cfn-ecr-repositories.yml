@@ -1,0 +1,276 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'ECR repositories for AnkiGenAI Lambda functions'
+
+Resources:
+  EventControllerECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: event_controller
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
+  NotesCardsGenerationECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: notes_cards_generation
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
+  ImageDownloadECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: image_download
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
+  AudioGenerationECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: audio_generation
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
+  UploadInputImagesECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: upload_input_images
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
+  GetDeckDownloadECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: get_deck_download
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
+  GetJobStatusECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: get_job_status
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
+  ApkgGenerationECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: apkg_generation
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
+Outputs:
+  EventControllerECRRepositoryUri:
+    Description: URI of ECR Repository for event_controller Lambda
+    Value: !GetAtt EventControllerECRRepository.RepositoryUri
+    Export:
+      Name: EventControllerECRUri
+
+  NotesCardsGenerationECRRepositoryUri:
+    Description: URI of ECR Repository for notes_cards_generation Lambda
+    Value: !GetAtt NotesCardsGenerationECRRepository.RepositoryUri
+    Export:
+      Name: NotesCardsGenerationECRUri
+
+  ImageDownloadECRRepositoryUri:
+    Description: URI of ECR Repository for image_download Lambda
+    Value: !GetAtt ImageDownloadECRRepository.RepositoryUri
+    Export:
+      Name: ImageDownloadECRUri
+
+  AudioGenerationECRRepositoryUri:
+    Description: URI of ECR Repository for audio_generation Lambda
+    Value: !GetAtt AudioGenerationECRRepository.RepositoryUri
+    Export:
+      Name: AudioGenerationECRUri
+
+  UploadInputImagesECRRepositoryUri:
+    Description: URI of ECR Repository for upload_input_images Lambda
+    Value: !GetAtt UploadInputImagesECRRepository.RepositoryUri
+    Export:
+      Name: UploadInputImagesECRUri
+
+  GetDeckDownloadECRRepositoryUri:
+    Description: URI of ECR Repository for get_deck_download Lambda
+    Value: !GetAtt GetDeckDownloadECRRepository.RepositoryUri
+    Export:
+      Name: GetDeckDownloadECRUri
+
+  GetJobStatusECRRepositoryUri:
+    Description: URI of ECR Repository for get_job_status Lambda
+    Value: !GetAtt GetJobStatusECRRepository.RepositoryUri
+    Export:
+      Name: GetJobStatusECRUri
+
+  ApkgGenerationECRRepositoryUri:
+    Description: URI of ECR Repository for apkg_generation Lambda
+    Value: !GetAtt ApkgGenerationECRRepository.RepositoryUri
+    Export:
+      Name: ApkgGenerationECRUri

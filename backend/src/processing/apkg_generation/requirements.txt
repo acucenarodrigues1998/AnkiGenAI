@@ -1,0 +1,4 @@
+boto3
+genanki
+aws-lambda-powertools
+python-dotenv

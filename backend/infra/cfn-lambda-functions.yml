@@ -1,0 +1,344 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Lambda functions for AnkiGenAI processing'
+
+Parameters:
+  RoleName:
+    Type: String
+    Default: ankigenai-common-worker-role
+    Description: Name of the IAM role for Lambda functions
+
+  ImageTag:
+    Type: String
+    Default: latest
+    Description: Docker image tag to use
+
+  InputBucketName:
+    Type: String
+    Default: ankigenai-artifacts-bucket
+    Description: S3 bucket used to store input images and language_data files
+
+  OutputBucketName:
+    Type: String
+    Default: ankigenai-artifacts-bucket
+    Description: S3 bucket used to store generated .apkg files
+
+  DecksTableName:
+    Type: String
+    Default: anki_decks
+    Description: DynamoDB table for deck metadata
+
+  JobsTableName:
+    Type: String
+    Default: anki_jobs
+    Description: DynamoDB table for job metadata
+
+  JobsQueueUrl:
+    Type: String
+    Default: https://sqs.us-east-1.amazonaws.com/000000000000/ankigenai-jobs
+    Description: Legacy parameter not used in direct Lambda chaining flow
+
+Resources:
+  EventControllerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: event_controller
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/event_controller:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 512
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          DECKS_TABLE_NAME: !Ref DecksTableName
+          JOBS_TABLE_NAME: !Ref JobsTableName
+          NEXT_FUNCTION_NAME: !Ref NotesCardsGenerationFunction
+          DECKS_PK_NAME: deckID
+          JOBS_PK_NAME: job_id
+
+  NotesCardsGenerationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: notes_cards_generation
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/notes_cards_generation:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 512
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          JOBS_TABLE_NAME: !Ref JobsTableName
+          JOBS_PK_NAME: job_id
+          NEXT_FUNCTION_NAME: !Ref ImageDownloadFunction
+          INPUT_BUCKET_NAME: !Ref InputBucketName
+          BEDROCK_MODEL_ID: us.anthropic.claude-sonnet-4-5-20250929-v1:0
+          BEDROCK_MAX_TOKENS: 50000
+
+  ImageDownloadFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: image_download
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/image_download:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 512
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          JOBS_TABLE_NAME: !Ref JobsTableName
+          JOBS_PK_NAME: job_id
+          NEXT_FUNCTION_NAME: !Ref AudioGenerationFunction
+          SERPER_API_SECRET_NAME: serper_api_key
+          ARTIFACTS_BUCKET_NAME: !Ref InputBucketName
+
+  AudioGenerationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: audio_generation
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/audio_generation:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 512
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          JOBS_TABLE_NAME: !Ref JobsTableName
+          JOBS_PK_NAME: job_id
+          NEXT_FUNCTION_NAME: !Ref ApkgGenerationFunction
+          ARTIFACTS_BUCKET_NAME: !Ref InputBucketName
+          POLLY_REGION: !Ref AWS::Region
+
+  UploadInputImagesFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: upload_input_images
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/upload_input_images:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 512
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          INPUT_BUCKET_NAME: !Ref InputBucketName
+
+  GetDeckDownloadFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: get_deck_download
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/get_deck_download:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 512
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          JOBS_TABLE_NAME: !Ref JobsTableName
+          JOBS_PK_NAME: job_id
+          OUTPUT_BUCKET_NAME: !Ref OutputBucketName
+
+  GetDeckDownloadFunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt GetDeckDownloadFunction.Arn
+      AuthType: NONE
+      Cors:
+        AllowOrigins:
+          - '*'
+        AllowMethods:
+          - GET
+        AllowHeaders:
+          - '*'
+
+  GetDeckDownloadFunctionUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref GetDeckDownloadFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: '*'
+      FunctionUrlAuthType: NONE
+
+  GetJobStatusFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: get_job_status
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/get_job_status:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 512
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          JOBS_TABLE_NAME: !Ref JobsTableName
+          JOBS_PK_NAME: job_id
+
+  GetJobStatusFunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt GetJobStatusFunction.Arn
+      AuthType: NONE
+      Cors:
+        AllowOrigins:
+          - '*'
+        AllowMethods:
+          - GET
+        AllowHeaders:
+          - '*'
+
+  GetJobStatusFunctionUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref GetJobStatusFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: '*'
+      FunctionUrlAuthType: NONE
+
+  ApkgGenerationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: apkg_generation
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/apkg_generation:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 1024
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          OUTPUT_BUCKET_NAME: !Ref OutputBucketName
+          JOBS_TABLE_NAME: !Ref JobsTableName
+          JOBS_PK_NAME: job_id
+
+Outputs:
+  EventControllerFunctionArn:
+    Description: ARN of Event Controller Lambda
+    Value: !GetAtt EventControllerFunction.Arn
+    Export:
+      Name: EventControllerFunctionArn
+
+  EventControllerFunctionName:
+    Description: Name of Event Controller Lambda
+    Value: !Ref EventControllerFunction
+
+  NotesCardsGenerationFunctionArn:
+    Description: ARN of Notes and Cards Generation Lambda
+    Value: !GetAtt NotesCardsGenerationFunction.Arn
+    Export:
+      Name: NotesCardsGenerationFunctionArn
+
+  NotesCardsGenerationFunctionName:
+    Description: Name of Notes and Cards Generation Lambda
+    Value: !Ref NotesCardsGenerationFunction
+
+  ImageDownloadFunctionArn:
+    Description: ARN of Image Download Lambda
+    Value: !GetAtt ImageDownloadFunction.Arn
+    Export:
+      Name: ImageDownloadFunctionArn
+
+  ImageDownloadFunctionName:
+    Description: Name of Image Download Lambda
+    Value: !Ref ImageDownloadFunction
+
+  AudioGenerationFunctionArn:
+    Description: ARN of Audio Generation Lambda
+    Value: !GetAtt AudioGenerationFunction.Arn
+    Export:
+      Name: AudioGenerationFunctionArn
+
+  AudioGenerationFunctionName:
+    Description: Name of Audio Generation Lambda
+    Value: !Ref AudioGenerationFunction
+
+  UploadInputImagesFunctionArn:
+    Description: ARN of Upload Input Images Lambda
+    Value: !GetAtt UploadInputImagesFunction.Arn
+    Export:
+      Name: UploadInputImagesFunctionArn
+
+  UploadInputImagesFunctionName:
+    Description: Name of Upload Input Images Lambda
+    Value: !Ref UploadInputImagesFunction
+
+  GetDeckDownloadFunctionArn:
+    Description: ARN of Get Deck Download Lambda
+    Value: !GetAtt GetDeckDownloadFunction.Arn
+    Export:
+      Name: GetDeckDownloadFunctionArn
+
+  GetDeckDownloadFunctionName:
+    Description: Name of Get Deck Download Lambda
+    Value: !Ref GetDeckDownloadFunction
+
+  GetDeckDownloadFunctionUrlEndpoint:
+    Description: Public function URL for deck status/download API
+    Value: !GetAtt GetDeckDownloadFunctionUrl.FunctionUrl
+
+  GetJobStatusFunctionArn:
+    Description: ARN of Get Job Status Lambda
+    Value: !GetAtt GetJobStatusFunction.Arn
+    Export:
+      Name: GetJobStatusFunctionArn
+
+  GetJobStatusFunctionName:
+    Description: Name of Get Job Status Lambda
+    Value: !Ref GetJobStatusFunction
+
+  GetJobStatusFunctionUrlEndpoint:
+    Description: Public function URL for job status API
+    Value: !GetAtt GetJobStatusFunctionUrl.FunctionUrl
+
+  ApkgGenerationFunctionArn:
+    Description: ARN of APKG Generation Lambda
+    Value: !GetAtt ApkgGenerationFunction.Arn
+    Export:
+      Name: ApkgGenerationFunctionArn
+
+  ApkgGenerationFunctionName:
+    Description: Name of APKG Generation Lambda
+    Value: !Ref ApkgGenerationFunction
