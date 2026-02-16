@@ -19,6 +19,7 @@
         "cloudformation:DescribeStacks",
         "cloudformation:DescribeStackEvents",
         "cloudformation:DescribeStackResources",
+        "cloudformation:DescribeStackResource",
         "cloudformation:GetTemplateSummary",
         "cloudformation:ListStacks",
         "cloudformation:GetTemplate",
@@ -104,6 +105,7 @@
         "lambda:CreateFunction",
         "lambda:DeleteFunction",
         "lambda:GetFunction",
+        "lambda:GetPolicy",
         "lambda:GetFunctionConfiguration",
         "lambda:UpdateFunctionCode",
         "lambda:UpdateFunctionConfiguration",
@@ -144,6 +146,7 @@
       "Effect": "Allow",
       "Action": [
         "sqs:DeleteQueue",
+        "sqs:ListQueues",
         "sqs:GetQueueAttributes",
         "sqs:SetQueueAttributes",
         "sqs:GetQueueUrl",
@@ -174,16 +177,7 @@
         "apigateway:PATCH",
         "apigateway:DELETE"
       ],
-      "Resource": [
-        "arn:aws:apigateway:us-east-1::/apis",
-        "arn:aws:apigateway:us-east-1::/apis/*",
-        "arn:aws:apigateway:us-east-1::/apis/*/routes",
-        "arn:aws:apigateway:us-east-1::/apis/*/routes/*",
-        "arn:aws:apigateway:us-east-1::/apis/*/integrations",
-        "arn:aws:apigateway:us-east-1::/apis/*/integrations/*",
-        "arn:aws:apigateway:us-east-1::/apis/*/stages",
-        "arn:aws:apigateway:us-east-1::/apis/*/stages/*"
-      ]
+      "Resource": "*"
     }
   ]
 }
