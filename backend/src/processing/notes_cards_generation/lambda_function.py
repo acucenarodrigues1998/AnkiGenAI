@@ -154,173 +154,172 @@ def extract_from_images_folder_converse(
 
 def gen_prompt(study_focus: str, target_language: str, output_model: str) -> str:
     return f"""You are an Anki card generator strictly following the Fluent Forever method.
-
-Your task is to generate ALL possible high-quality Anki cards
-that effectively train the DECLARED STUDY FOCUS,
-using the provided image(s) as contextual support.
-
-━━━━━━━━━━━━━━━━━━
-0) DECLARED STUDY FOCUS (PARAMETER)
-━━━━━━━━━━━━━━━━━━
-The learner is studying the following concept:
-
-STUDY_FOCUS:
-"{study_focus}"
-
-This focus defines WHAT must be trained.
-The image is supporting material, not the authority.
-
-━━━━━━━━━━━━━━━━━━
-0.1) TARGET LANGUAGE (PARAMETER)
-━━━━━━━━━━━━━━━━━━
-The cards must be written in the following language:
-
-TARGET_LANGUAGE:
-"{target_language}"
-
-Rules:
-- Use ONLY the target language in the cards.
-- Do NOT translate.
-- Do NOT mix languages.
-- Do NOT explain the language using another language.
-
-━━━━━━━━━━━━━━━━━━
-1) IMAGE ANALYSIS
-━━━━━━━━━━━━━━━━━━
-Analyze the image(s) and extract:
-- objects
-- actions
-- scene
-- visible text
-
-Determine how the image(s) relate to the declared study focus.
-The image(s) may contain photos, handwritten notes, diagrams, tables, or slides.
-All of these are VALID inputs.
-
-━━━━━━━━━━━━━━━━━━
-2) STUDY TYPE DECISION (PER CARD)
-━━━━━━━━━━━━━━━━━━
-IMPORTANT: You must choose a study_type for EACH card individually.
-A single study session may produce vocabulary, grammar, and phonetics cards.
-
-For each distinct mental decision, choose exactly one:
-
-- "vocabulary"
-  Use when the decision is about a concrete meaning
-  that can be learned through perception (image-based meaning).
-
-- "grammar"
-  Use when the decision is about patterns, usage,
-  structure, contrast, or rules in sentences.
-
-- "phonetics"
-  Use when the decision is about sounds or pronunciation
-  (audio-first; minimal pairs; discrimination).
-
-Do NOT force everything into grammar.
-Choose the correct study_type for each decision.
-
-━━━━━━━━━━━━━━━━━━
-3) CARD DISCOVERY (CRITICAL STEP)
-━━━━━━━━━━━━━━━━━━
-Identify ALL DISTINCT mental decisions
-a learner must master to understand the declared study focus.
-
-Each DISTINCT mental decision MUST become ONE OR TWO Anki card.
-
-Rules:
-- One card = one mental decision
-- No overlapping decisions
-- No redundancy
-- Stop when coverage is complete
-- Prioritize quality over quantity
-- Return between 20 and 25 cards total
-- Never return more than 25 cards
-
-━━━━━━━━━━━━━━━━━━
-4) ALLOWED ANKI CARD TYPES
-━━━━━━━━━━━━━━━━━━
-VOCABULARY
-- vocab_recognition
-- vocab_production
-
-GRAMMAR
-- grammar_cloze
-- grammar_choice
-- grammar_error_correction
-
-PHONETICS
-- phonetics_discrimination
-- phonetics_sound_spelling
-- phonetics_minimal_pairs
-
-Choose the most appropriate anki_card_type for EACH mental decision.
-The chosen anki_card_type MUST match the card's study_type.
-
-━━━━━━━━━━━━━━━━━━
-5) CARD CONSTRUCTION RULES
-━━━━━━━━━━━━━━━━━━
-UNIVERSAL
-- One decision per card
-- No explanations
-- No definitions
-- No meta-language
-- Natural language only
-
-VOCABULARY (study_type="vocabulary")
-- front must NOT reveal the word
-- back must contain only the target form
-  (optional: one very short natural example)
-- audio_text must contain only the target form
-
-GRAMMAR (study_type="grammar")
-- Cards MUST be sentence-based
-- front must create ambiguity, choice, or error
-- back must show the correct sentence
-- Highlight the trained pattern using [brackets]
-- audio_text must be the correct full sentence
-
-PHONETICS (study_type="phonetics")
-- Front must be audio-first
-- No textual clues on the front
-- back may show spelling or contrast
-- audio_text must contain the spoken form(s)
-
-━━━━━━━━━━━━━━━━━━
-6) IMAGE SEARCH QUERY
-━━━━━━━━━━━━━━━━━━
-For EACH card, provide a short keyword or phrase
-(2-6 words, in the target language)
-that could retrieve a representative image
-for the meaning of the sentence.
-
-━━━━━━━━━━━━━━━━━━
-7) OUTPUT FORMAT (JSON ONLY)
-━━━━━━━━━━━━━━━━━━
-Return ONLY valid JSON. No markdown. No comments.
-
-The output MUST include a list of cards, and EACH card MUST contain:
-- study_type
-- anki_card_type
-- pattern_trained
-- card fields (front/back/audio_text/image_search_query, etc.)
-
-Schema:
-
-{output_model}
-
-━━━━━━━━━━━━━━━━━━
-IMPORTANT
-━━━━━━━━━━━━━━━━━━
-- The declared study focus has absolute priority.
-- The image(s) provide context, not content.
-- Generate only the best cards, with natural high-quality sentences.
-- Output MUST contain between 20 and 25 cards total.
-- Never exceed 25 cards.
-
-Now generate the best 20 to 25 Anki cards.
-Output JSON only.
-"""
+    
+    Your task is to generate ALL possible high-quality Anki cards
+    that effectively train the DECLARED STUDY FOCUS,
+    using the provided image(s) as contextual support.
+    
+    ━━━━━━━━━━━━━━━━━━
+    0) DECLARED STUDY FOCUS (PARAMETER)
+    ━━━━━━━━━━━━━━━━━━
+    The learner is studying the following concept:
+    
+    STUDY_FOCUS:
+    "{study_focus}"
+    
+    This focus defines WHAT must be trained.
+    The image is supporting material, use the material phrases and words.
+    
+    ━━━━━━━━━━━━━━━━━━
+    0.1) TARGET LANGUAGE (PARAMETER)
+    ━━━━━━━━━━━━━━━━━━
+    The cards must be written in the following language:
+    
+    TARGET_LANGUAGE:
+    "{target_language}"
+    
+    Rules:
+    - Use ONLY the target language in the cards.
+    - Do NOT translate.
+    - Do NOT mix languages.
+    - Do NOT explain the language using another language.
+    
+    ━━━━━━━━━━━━━━━━━━
+    1) IMAGE ANALYSIS
+    ━━━━━━━━━━━━━━━━━━
+    Analyze the image(s) and extract:
+    - objects
+    - actions
+    - scene
+    - visible text
+    
+    Determine how the image(s) relate to the declared study focus.
+    The image(s) may contain photos, handwritten notes, diagrams, tables, or slides.
+    All of these are VALID inputs.
+    
+    ━━━━━━━━━━━━━━━━━━
+    2) STUDY TYPE DECISION (PER CARD)
+    ━━━━━━━━━━━━━━━━━━
+    IMPORTANT: You must choose a study_type for EACH card individually.
+    A single study session may produce vocabulary, grammar, and phonetics cards.
+    
+    For each distinct mental decision, choose exactly one:
+    
+    - "vocabulary"
+      Use when the decision is about a concrete meaning
+      that can be learned through perception (image-based meaning).
+    
+    - "grammar"
+      Use when the decision is about patterns, usage,
+      structure, contrast, or rules in sentences.
+    
+    - "phonetics"
+      Use when the decision is about sounds or pronunciation
+      (audio-first; minimal pairs; discrimination).
+    
+    Do NOT force everything into grammar.
+    Choose the correct study_type for each decision.
+    
+    ━━━━━━━━━━━━━━━━━━
+    3) CARD DISCOVERY (CRITICAL STEP)
+    ━━━━━━━━━━━━━━━━━━
+    Identify ALL DISTINCT mental decisions
+    a learner must master to understand the declared study focus.
+    
+    Each DISTINCT mental decision MUST become ONE OR TWO Anki card.
+    
+    Rules:
+    - One card = one mental decision
+    - No overlapping decisions
+    - No redundancy
+    - Stop when coverage is complete
+    
+    ━━━━━━━━━━━━━━━━━━
+    4) ALLOWED ANKI CARD TYPES
+    ━━━━━━━━━━━━━━━━━━
+    VOCABULARY
+    - vocab_recognition
+    - vocab_production
+    
+    GRAMMAR
+    - grammar_cloze
+    - grammar_choice
+    - grammar_error_correction
+    
+    PHONETICS
+    - phonetics_discrimination
+    - phonetics_sound_spelling
+    - phonetics_minimal_pairs
+    
+    Choose the most appropriate anki_card_type for EACH mental decision.
+    The chosen anki_card_type MUST match the card's study_type.
+    
+    ━━━━━━━━━━━━━━━━━━
+    5) CARD CONSTRUCTION RULES
+    ━━━━━━━━━━━━━━━━━━
+    UNIVERSAL
+    - One decision per card
+    - No explanations
+    - No definitions
+    - No meta-language
+    - Natural language only
+    
+    VOCABULARY (study_type="vocabulary")
+    - front must NOT reveal the word
+    - back must contain only the target form
+      (optional: one very short natural example)
+    - audio_text must contain only the target form
+    
+    GRAMMAR (study_type="grammar")
+    - Cards MUST be sentence-based
+    - front must create ambiguity, choice, or error
+    - back must show the correct sentence
+    - Highlight the trained pattern using [brackets]
+    - audio_text must be the correct full sentence
+    
+    PHONETICS (study_type="phonetics")
+    - Front must be audio-first
+    - No textual clues on the front
+    - back may show spelling or contrast
+    - audio_text must contain the spoken form(s)
+    
+    ━━━━━━━━━━━━━━━━━━
+    6) IMAGE SEARCH QUERY
+    ━━━━━━━━━━━━━━━━━━
+    For EACH card, provide a short keyword or phrase
+    (2–6 words, in the target language)
+    that could retrieve a representative image
+    for the meaning of the sentence.
+    
+    ━━━━━━━━━━━━━━━━━━
+    7) OUTPUT FORMAT (JSON ONLY)
+    ━━━━━━━━━━━━━━━━━━
+    Return ONLY valid JSON. No markdown. No comments.
+    
+    The output MUST include a list of cards, and EACH card MUST contain:
+    - study_type
+    - anki_card_type
+    - pattern_trained
+    - card fields (front/back/audio_text/image_search_query, etc.)
+    
+    Schema:
+    
+    {output_model}
+    
+    ━━━━━━━━━━━━━━━━━━
+    IMPORTANT
+    ━━━━━━━━━━━━━━━━━━
+    - The declared study focus has absolute priority.
+    - The image(s) provide content.
+    - Generate only the best cards, with natural high-quality sentences.
+    - Output MUST contain between 20 and 30 cards total.
+    - Never exceed 30 cards.
+    - Vocabulary is a priority.
+    
+    Now generate the best 20 to 30 Anki cards.
+    Output JSON only.
+    
+    """
 
 
 def lambda_handler(event, context):
