@@ -80,6 +80,29 @@ Current API handlers:
     --region us-east-1
   ```
 
+## GitHub Actions IAM Policy Update
+
+If workflows fail with IAM permission errors, update the `github-actions` IAM user policy using `infra/github-actions-iam-policy.json`.
+
+1. Replace `ACCOUNT_ID` in `infra/github-actions-iam-policy.json` with your AWS account id.
+2. Run:
+   ```bash
+   aws iam create-policy-version \
+     --policy-arn arn:aws:iam::<ACCOUNT_ID>:policy/github-actions-ankigenai-deploy \
+     --policy-document file://infra/github-actions-iam-policy.json \
+     --set-as-default
+   ```
+3. If the policy does not exist yet, create and attach it:
+   ```bash
+   aws iam create-policy \
+     --policy-name github-actions-ankigenai-deploy \
+     --policy-document file://infra/github-actions-iam-policy.json
+
+   aws iam attach-user-policy \
+     --user-name github-actions \
+     --policy-arn arn:aws:iam::<ACCOUNT_ID>:policy/github-actions-ankigenai-deploy
+   ```
+
 ## Deck Download API
 
 After deployment, the CloudFormation output `GetDeckDownloadFunctionUrlEndpoint` exposes a public HTTP endpoint.

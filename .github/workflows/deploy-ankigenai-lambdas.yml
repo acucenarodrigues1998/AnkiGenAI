@@ -47,6 +47,18 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Validate AWS account and region
+        run: |
+          CURRENT_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          echo "Deploy target account: $CURRENT_ACCOUNT_ID"
+          echo "Deploy target region: $AWS_REGION"
+
+          if [ -n "${AWS_ACCOUNT_ID}" ] && [ "$CURRENT_ACCOUNT_ID" != "$AWS_ACCOUNT_ID" ]; then
+            echo "Account mismatch. Expected AWS_ACCOUNT_ID=$AWS_ACCOUNT_ID, got $CURRENT_ACCOUNT_ID."
+            echo "Check stage environment secrets: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_ACCOUNT_ID."
+            exit 1
+          fi
+
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2

@@ -1,0 +1,117 @@
+name: Deploy AnkiGenAI Infrastructure
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/infra/**'
+      - '.github/workflows/deploy-ankigenai-infra.yml'
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Docker image tag used by Lambda stack
+        required: false
+        default: latest
+
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+  IAM_STACK_NAME: ankigenai-lambda-iam-role
+  ECR_STACK_NAME: ankigenai-lambda-ecr-repositories
+  LAMBDA_STACK_NAME: ankigenai-lambda-functions
+  IMAGE_TAG: latest
+
+jobs:
+  deploy-infra:
+    runs-on: ubuntu-latest
+    environment: stage
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Validate AWS account and region
+        run: |
+          CURRENT_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          echo "Deploy target account: $CURRENT_ACCOUNT_ID"
+          echo "Deploy target region: $AWS_REGION"
+
+          if [ -n "${AWS_ACCOUNT_ID}" ] && [ "$CURRENT_ACCOUNT_ID" != "$AWS_ACCOUNT_ID" ]; then
+            echo "Account mismatch. Expected AWS_ACCOUNT_ID=$AWS_ACCOUNT_ID, got $CURRENT_ACCOUNT_ID."
+            echo "Check stage environment secrets: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_ACCOUNT_ID."
+            exit 1
+          fi
+
+      - name: Deploy IAM role stack
+        run: |
+          aws cloudformation deploy \
+            --template-file backend/infra/cfn-lambdas-iam-role.yml \
+            --stack-name $IAM_STACK_NAME \
+            --region $AWS_REGION \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset
+
+      - name: Deploy ECR repositories stack
+        run: |
+          aws cloudformation deploy \
+            --template-file backend/infra/cfn-ecr-repositories.yml \
+            --stack-name $ECR_STACK_NAME \
+            --region $AWS_REGION \
+            --no-fail-on-empty-changeset
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Lambda images
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.event.inputs.image_tag || env.IMAGE_TAG }}
+        run: |
+          TARGETS=(
+            "event_controller:backend/src/api_gateway"
+            "notes_cards_generation:backend/src/processing"
+            "image_download:backend/src/processing"
+            "audio_generation:backend/src/processing"
+            "apkg_generation:backend/src/processing"
+            "upload_input_images:backend/src/api_gateway"
+            "get_deck_download:backend/src/api_gateway"
+            "get_job_status:backend/src/api_gateway"
+          )
+
+          for TARGET in "${TARGETS[@]}"; do
+            REPO_NAME="${TARGET%%:*}"
+            DOCKER_DIR="${TARGET#*:}"
+
+            docker build \
+              --platform linux/amd64 \
+              --provenance=false \
+              -t "$ECR_REGISTRY/$REPO_NAME:$IMAGE_TAG" \
+              -f "$DOCKER_DIR/$REPO_NAME/Dockerfile" backend
+
+            docker push "$ECR_REGISTRY/$REPO_NAME:$IMAGE_TAG"
+
+            if [ "$IMAGE_TAG" != "latest" ]; then
+              docker tag "$ECR_REGISTRY/$REPO_NAME:$IMAGE_TAG" "$ECR_REGISTRY/$REPO_NAME:latest"
+              docker push "$ECR_REGISTRY/$REPO_NAME:latest"
+            fi
+          done
+
+      - name: Deploy Lambda functions stack
+        env:
+          IMAGE_TAG: ${{ github.event.inputs.image_tag || env.IMAGE_TAG }}
+        run: |
+          aws cloudformation deploy \
+            --template-file backend/infra/cfn-lambda-functions.yml \
+            --stack-name $LAMBDA_STACK_NAME \
+            --region $AWS_REGION \
+            --parameter-overrides ImageTag=$IMAGE_TAG \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset

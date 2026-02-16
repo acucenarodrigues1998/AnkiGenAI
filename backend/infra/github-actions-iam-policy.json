@@ -1,0 +1,124 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StsIdentity",
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CloudFormationDeployStacks",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateStack",
+        "cloudformation:UpdateStack",
+        "cloudformation:DeleteStack",
+        "cloudformation:DescribeStacks",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStackResources",
+        "cloudformation:GetTemplate",
+        "cloudformation:ValidateTemplate",
+        "cloudformation:CreateChangeSet",
+        "cloudformation:DeleteChangeSet",
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:ExecuteChangeSet",
+        "cloudformation:ListStackResources"
+      ],
+      "Resource": [
+        "arn:aws:cloudformation:us-east-1:ACCOUNT_ID:stack/ankigenai-lambda-iam-role/*",
+        "arn:aws:cloudformation:us-east-1:ACCOUNT_ID:stack/ankigenai-lambda-ecr-repositories/*",
+        "arn:aws:cloudformation:us-east-1:ACCOUNT_ID:stack/ankigenai-lambda-functions/*"
+      ]
+    },
+    {
+      "Sid": "EcrAuth",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:GetAuthorizationToken"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "EcrRepositoriesForAnkiGenAI",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:CreateRepository",
+        "ecr:DeleteRepository",
+        "ecr:DescribeRepositories",
+        "ecr:TagResource",
+        "ecr:UntagResource",
+        "ecr:PutLifecyclePolicy",
+        "ecr:GetLifecyclePolicy",
+        "ecr:PutImageScanningConfiguration",
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:InitiateLayerUpload",
+        "ecr:UploadLayerPart",
+        "ecr:CompleteLayerUpload",
+        "ecr:PutImage",
+        "ecr:BatchGetImage",
+        "ecr:DescribeImages"
+      ],
+      "Resource": [
+        "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/event_controller",
+        "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/notes_cards_generation",
+        "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/image_download",
+        "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/audio_generation",
+        "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/upload_input_images",
+        "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/get_deck_download",
+        "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/get_job_status",
+        "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/apkg_generation"
+      ]
+    },
+    {
+      "Sid": "ManageLambdaExecutionRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:PassRole"
+      ],
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/ankigenai-common-worker-role"
+    },
+    {
+      "Sid": "ManageAnkiGenAILambdaFunctions",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateFunction",
+        "lambda:DeleteFunction",
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:AddPermission",
+        "lambda:RemovePermission",
+        "lambda:CreateFunctionUrlConfig",
+        "lambda:UpdateFunctionUrlConfig",
+        "lambda:DeleteFunctionUrlConfig",
+        "lambda:GetFunctionUrlConfig"
+      ],
+      "Resource": [
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:event_controller",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:notes_cards_generation",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:image_download",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:audio_generation",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:upload_input_images",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:get_deck_download",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:get_job_status",
+        "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:apkg_generation"
+      ]
+    }
+  ]
+}
