@@ -51,20 +51,34 @@ jobs:
 
       - name: Deploy IAM role stack
         run: |
-          aws cloudformation deploy \
+          if ! aws cloudformation deploy \
             --template-file backend/infra/cfn-lambdas-iam-role.yml \
             --stack-name $IAM_STACK_NAME \
             --region $AWS_REGION \
             --capabilities CAPABILITY_NAMED_IAM \
-            --no-fail-on-empty-changeset
+            --no-fail-on-empty-changeset; then
+            aws cloudformation describe-stack-events \
+              --stack-name $IAM_STACK_NAME \
+              --region $AWS_REGION \
+              --query "StackEvents[0:20].[Timestamp,LogicalResourceId,ResourceType,ResourceStatus,ResourceStatusReason]" \
+              --output table || true
+            exit 1
+          fi
 
       - name: Deploy ECR repositories stack
         run: |
-          aws cloudformation deploy \
+          if ! aws cloudformation deploy \
             --template-file backend/infra/cfn-ecr-repositories.yml \
             --stack-name $ECR_STACK_NAME \
             --region $AWS_REGION \
-            --no-fail-on-empty-changeset
+            --no-fail-on-empty-changeset; then
+            aws cloudformation describe-stack-events \
+              --stack-name $ECR_STACK_NAME \
+              --region $AWS_REGION \
+              --query "StackEvents[0:20].[Timestamp,LogicalResourceId,ResourceType,ResourceStatus,ResourceStatusReason]" \
+              --output table || true
+            exit 1
+          fi
 
       - name: Login to Amazon ECR
         id: login-ecr
@@ -108,10 +122,17 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.event.inputs.image_tag || env.IMAGE_TAG }}
         run: |
-          aws cloudformation deploy \
+          if ! aws cloudformation deploy \
             --template-file backend/infra/cfn-lambda-functions.yml \
             --stack-name $LAMBDA_STACK_NAME \
             --region $AWS_REGION \
             --parameter-overrides ImageTag=$IMAGE_TAG \
             --capabilities CAPABILITY_NAMED_IAM \
-            --no-fail-on-empty-changeset
+            --no-fail-on-empty-changeset; then
+            aws cloudformation describe-stack-events \
+              --stack-name $LAMBDA_STACK_NAME \
+              --region $AWS_REGION \
+              --query "StackEvents[0:20].[Timestamp,LogicalResourceId,ResourceType,ResourceStatus,ResourceStatusReason]" \
+              --output table || true
+            exit 1
+          fi

@@ -2,10 +2,10 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: 'IAM role for AnkiGenAI Lambda functions'
 
 Parameters:
-  ExternalApiSecretArn:
+  ExternalApiSecretName:
     Type: String
-    Description: ARN of the external API key secret in Secrets Manager
-    Default: arn:aws:secretsmanager:us-east-1:${AWS::AccountId}:secret:AnkiGenAIExternalApiKey
+    Description: Name of the external API key secret in Secrets Manager
+    Default: AnkiGenAIExternalApiKey
 
 Resources:
   LambdaExecutionRole:
@@ -35,7 +35,7 @@ Resources:
               - Effect: Allow
                 Action:
                   - secretsmanager:GetSecretValue
-                Resource: !Ref ExternalApiSecretArn
+                Resource: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${ExternalApiSecretName}*'
         - PolicyName: BedrockInvokeModelPolicy
           PolicyDocument:
             Version: '2012-10-17'
