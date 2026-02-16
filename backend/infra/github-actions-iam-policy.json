@@ -19,6 +19,8 @@
         "cloudformation:DescribeStacks",
         "cloudformation:DescribeStackEvents",
         "cloudformation:DescribeStackResources",
+        "cloudformation:GetTemplateSummary",
+        "cloudformation:ListStacks",
         "cloudformation:GetTemplate",
         "cloudformation:ValidateTemplate",
         "cloudformation:CreateChangeSet",

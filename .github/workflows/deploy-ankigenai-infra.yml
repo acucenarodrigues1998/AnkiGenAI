@@ -51,6 +51,18 @@ jobs:
 
       - name: Deploy IAM role stack
         run: |
+          IAM_STATUS=$(aws cloudformation describe-stacks \
+            --stack-name $IAM_STACK_NAME \
+            --region $AWS_REGION \
+            --query "Stacks[0].StackStatus" \
+            --output text 2>/dev/null || echo "NOT_FOUND")
+
+          if [ "$IAM_STATUS" = "ROLLBACK_COMPLETE" ]; then
+            echo "Stack $IAM_STACK_NAME is in ROLLBACK_COMPLETE. Deleting and recreating."
+            aws cloudformation delete-stack --stack-name $IAM_STACK_NAME --region $AWS_REGION
+            aws cloudformation wait stack-delete-complete --stack-name $IAM_STACK_NAME --region $AWS_REGION
+          fi
+
           if ! aws cloudformation deploy \
             --template-file backend/infra/cfn-lambdas-iam-role.yml \
             --stack-name $IAM_STACK_NAME \
@@ -67,6 +79,18 @@ jobs:
 
       - name: Deploy ECR repositories stack
         run: |
+          ECR_STATUS=$(aws cloudformation describe-stacks \
+            --stack-name $ECR_STACK_NAME \
+            --region $AWS_REGION \
+            --query "Stacks[0].StackStatus" \
+            --output text 2>/dev/null || echo "NOT_FOUND")
+
+          if [ "$ECR_STATUS" = "ROLLBACK_COMPLETE" ]; then
+            echo "Stack $ECR_STACK_NAME is in ROLLBACK_COMPLETE. Deleting and recreating."
+            aws cloudformation delete-stack --stack-name $ECR_STACK_NAME --region $AWS_REGION
+            aws cloudformation wait stack-delete-complete --stack-name $ECR_STACK_NAME --region $AWS_REGION
+          fi
+
           if ! aws cloudformation deploy \
             --template-file backend/infra/cfn-ecr-repositories.yml \
             --stack-name $ECR_STACK_NAME \
@@ -122,6 +146,18 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.event.inputs.image_tag || env.IMAGE_TAG }}
         run: |
+          LAMBDA_STATUS=$(aws cloudformation describe-stacks \
+            --stack-name $LAMBDA_STACK_NAME \
+            --region $AWS_REGION \
+            --query "Stacks[0].StackStatus" \
+            --output text 2>/dev/null || echo "NOT_FOUND")
+
+          if [ "$LAMBDA_STATUS" = "ROLLBACK_COMPLETE" ]; then
+            echo "Stack $LAMBDA_STACK_NAME is in ROLLBACK_COMPLETE. Deleting and recreating."
+            aws cloudformation delete-stack --stack-name $LAMBDA_STACK_NAME --region $AWS_REGION
+            aws cloudformation wait stack-delete-complete --stack-name $LAMBDA_STACK_NAME --region $AWS_REGION
+          fi
+
           if ! aws cloudformation deploy \
             --template-file backend/infra/cfn-lambda-functions.yml \
             --stack-name $LAMBDA_STACK_NAME \
