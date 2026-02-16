@@ -32,12 +32,39 @@ Parameters:
     Default: anki_jobs
     Description: DynamoDB table for job metadata
 
-  JobsQueueUrl:
+  JobsQueueName:
     Type: String
-    Default: https://sqs.us-east-1.amazonaws.com/000000000000/ankigenai-jobs
-    Description: Legacy parameter not used in direct Lambda chaining flow
+    Default: ankigenai-jobs
+    Description: SQS queue used to enqueue deck generation jobs
+
+  JobsDlqName:
+    Type: String
+    Default: ankigenai-jobs-dlq
+    Description: Dead-letter queue name for job processing failures
 
 Resources:
+  JobsDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Ref JobsDlqName
+      MessageRetentionPeriod: 1209600
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+
+  JobsQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Ref JobsQueueName
+      VisibilityTimeout: 900
+      MessageRetentionPeriod: 1209600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt JobsDLQ.Arn
+        maxReceiveCount: 3
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+
   EventControllerFunction:
     Type: AWS::Lambda::Function
     Properties:
@@ -60,6 +87,7 @@ Resources:
           NEXT_FUNCTION_NAME: !Ref NotesCardsGenerationFunction
           DECKS_PK_NAME: deckID
           JOBS_PK_NAME: job_id
+          JOBS_QUEUE_URL: !Ref JobsQueue
 
   NotesCardsGenerationFunction:
     Type: AWS::Lambda::Function
@@ -254,7 +282,145 @@ Resources:
           JOBS_TABLE_NAME: !Ref JobsTableName
           JOBS_PK_NAME: job_id
 
+  NotesCardsGenerationSQSEventSourceMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      BatchSize: 1
+      Enabled: true
+      EventSourceArn: !GetAtt JobsQueue.Arn
+      FunctionName: !Ref NotesCardsGenerationFunction
+
+  AnkiHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: ankigenai-http-api
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - '*'
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - '*'
+
+  AnkiHttpApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      StageName: '$default'
+      AutoDeploy: true
+
+  EventControllerApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${EventControllerFunction.Arn}/invocations'
+      PayloadFormatVersion: '2.0'
+
+  UploadInputImagesApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${UploadInputImagesFunction.Arn}/invocations'
+      PayloadFormatVersion: '2.0'
+
+  GetJobStatusApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetJobStatusFunction.Arn}/invocations'
+      PayloadFormatVersion: '2.0'
+
+  GetDeckDownloadApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetDeckDownloadFunction.Arn}/invocations'
+      PayloadFormatVersion: '2.0'
+
+  EventControllerApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      RouteKey: 'POST /jobs'
+      Target: !Sub 'integrations/${EventControllerApiIntegration}'
+
+  UploadInputImagesApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      RouteKey: 'POST /upload-input-images'
+      Target: !Sub 'integrations/${UploadInputImagesApiIntegration}'
+
+  GetJobStatusApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      RouteKey: 'GET /jobs/{job_id}'
+      Target: !Sub 'integrations/${GetJobStatusApiIntegration}'
+
+  GetDeckDownloadApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      RouteKey: 'GET /decks/{job_id}'
+      Target: !Sub 'integrations/${GetDeckDownloadApiIntegration}'
+
+  EventControllerApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref EventControllerFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${AnkiHttpApi}/*/*'
+
+  UploadInputImagesApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref UploadInputImagesFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${AnkiHttpApi}/*/*'
+
+  GetJobStatusApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetJobStatusFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${AnkiHttpApi}/*/*'
+
+  GetDeckDownloadApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GetDeckDownloadFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${AnkiHttpApi}/*/*'
+
 Outputs:
+  JobsQueueUrl:
+    Description: URL of jobs queue
+    Value: !Ref JobsQueue
+
+  JobsQueueArn:
+    Description: ARN of jobs queue
+    Value: !GetAtt JobsQueue.Arn
+
+  JobsDeadLetterQueueUrl:
+    Description: URL of jobs dead-letter queue
+    Value: !Ref JobsDLQ
+
+  HttpApiUrl:
+    Description: Base URL of HTTP API Gateway
+    Value: !Sub 'https://${AnkiHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+
   EventControllerFunctionArn:
     Description: ARN of Event Controller Lambda
     Value: !GetAtt EventControllerFunction.Arn

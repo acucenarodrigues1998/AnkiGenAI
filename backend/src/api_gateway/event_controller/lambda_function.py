@@ -10,12 +10,14 @@ from aws_lambda_powertools.utilities.typing import LambdaContext
 
 dynamodb = boto3.resource("dynamodb")
 lambda_client = boto3.client("lambda")
+sqs_client = boto3.client("sqs")
 
 DECKS_TABLE_NAME = os.environ.get("DECKS_TABLE_NAME", "anki_decks")
 JOBS_TABLE_NAME = os.environ.get("JOBS_TABLE_NAME", "anki_jobs")
 NEXT_FUNCTION_NAME = os.environ.get("NEXT_FUNCTION_NAME", "notes_cards_generation")
 DECKS_PK_NAME = os.environ.get("DECKS_PK_NAME", "deckID")
 JOBS_PK_NAME = os.environ.get("JOBS_PK_NAME", "job_id")
+JOBS_QUEUE_URL = os.environ.get("JOBS_QUEUE_URL", "")
 PROJECT_TAG_VALUE = "AnkiGenAI"
 
 
@@ -53,6 +55,13 @@ def _invoke_next(payload: dict) -> None:
         FunctionName=NEXT_FUNCTION_NAME,
         InvocationType="Event",
         Payload=json.dumps(payload).encode("utf-8"),
+    )
+
+
+def _enqueue_job(payload: dict) -> None:
+    sqs_client.send_message(
+        QueueUrl=JOBS_QUEUE_URL,
+        MessageBody=json.dumps(payload),
     )
 
 
@@ -121,7 +130,10 @@ def lambda_handler(event: dict, context: LambdaContext):
             "image_folder_key": image_folder_key,
             "language_data_key": language_data_key,
         }
-        _invoke_next(next_payload)
+        if JOBS_QUEUE_URL:
+            _enqueue_job(next_payload)
+        else:
+            _invoke_next(next_payload)
 
         print("=== Event Controller End ===")
         return _response(
@@ -130,7 +142,7 @@ def lambda_handler(event: dict, context: LambdaContext):
                 "job_id": job_id,
                 "deck_id": deck_id,
                 "status": "QUEUED",
-                "next_function": NEXT_FUNCTION_NAME,
+                "next": "sqs" if JOBS_QUEUE_URL else NEXT_FUNCTION_NAME,
             },
         )
     except json.JSONDecodeError:

@@ -4,12 +4,12 @@ AWS-based serverless template for Anki deck generation pipelines using Lambda co
 
 This README assumes commands are executed from the `backend/` directory.
 
-Current orchestration flow uses direct Lambda chaining:
-`event_controller -> notes_cards_generation -> image_download -> audio_generation -> apkg_generation`.
+Current orchestration flow uses API Gateway + SQS + Lambda chaining:
+`API Gateway -> event_controller -> SQS -> notes_cards_generation -> image_download -> audio_generation -> apkg_generation`.
 
 ## Overview
 
-This repository is the initial base for the AnkiGenAI architecture. It provisions Lambda functions, ECR repositories, and IAM via CloudFormation, and deploys function images via GitHub Actions.
+This repository is the initial base for the AnkiGenAI architecture. It provisions Lambda functions, API Gateway, SQS queues, ECR repositories, and IAM via CloudFormation, and deploys function images via GitHub Actions.
 
 Current processing functions are named to match the first Anki pipeline stages:
 - `notes_cards_generation`
@@ -105,15 +105,21 @@ If workflows fail with IAM permission errors, update the `github-actions` IAM us
 
 ## Deck Download API
 
-After deployment, the CloudFormation output `GetDeckDownloadFunctionUrlEndpoint` exposes a public HTTP endpoint.
+After deployment, the CloudFormation output `HttpApiUrl` exposes the API Gateway base URL.
 
-- Check status: `GET <url>?job_id=<job_id>`
-- Generate pre-signed download URL: `GET <url>?job_id=<job_id>&expires_in=3600`
-- Direct redirect to file download: `GET <url>?job_id=<job_id>&redirect=true`
+- Check status/download info: `GET <HttpApiUrl>/decks/<job_id>`
+- Generate pre-signed download URL: `GET <HttpApiUrl>/decks/<job_id>?expires_in=3600`
+- Direct redirect to file download: `GET <HttpApiUrl>/decks/<job_id>?redirect=true`
 
 ## Job Status API
 
-After deployment, the CloudFormation output `GetJobStatusFunctionUrlEndpoint` exposes a public HTTP endpoint.
+After deployment, use `GET <HttpApiUrl>/jobs/<job_id>`.
 
-- Check if processing is finished: `GET <url>?job_id=<job_id>`
 - Response includes `status`, `current_stage` and `is_finished` (`true` when status is `COMPLETED`, `FAILED` or `CANCELLED`)
+
+## Upload + Enqueue APIs
+
+- Upload images: `POST <HttpApiUrl>/upload-input-images`
+- Enqueue processing job: `POST <HttpApiUrl>/jobs`
+
+The stack also creates `JobsQueueUrl` and `JobsDeadLetterQueueUrl` outputs for SQS.

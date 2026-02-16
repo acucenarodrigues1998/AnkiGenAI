@@ -57,6 +57,22 @@ Resources:
                 Action:
                   - lambda:InvokeFunction
                 Resource: arn:aws:lambda:*:*:function:*
+        - PolicyName: SqsJobQueueAccessPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: AllowSqsQueueMessaging
+                Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:ChangeMessageVisibility
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                Resource:
+                  - !Sub 'arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:ankigenai-jobs'
+                  - !Sub 'arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:ankigenai-jobs-dlq'
 
 Outputs:
   LambdaExecutionRoleArn:

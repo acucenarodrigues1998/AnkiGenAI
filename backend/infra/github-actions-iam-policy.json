@@ -126,6 +126,64 @@
         "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:get_job_status",
         "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:apkg_generation"
       ]
+    },
+    {
+      "Sid": "ManageLambdaEventSourceMappings",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateEventSourceMapping",
+        "lambda:DeleteEventSourceMapping",
+        "lambda:GetEventSourceMapping",
+        "lambda:ListEventSourceMappings",
+        "lambda:UpdateEventSourceMapping"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageAnkiGenAISqsQueues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:DeleteQueue",
+        "sqs:GetQueueAttributes",
+        "sqs:SetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:TagQueue",
+        "sqs:UntagQueue",
+        "sqs:ListQueueTags"
+      ],
+      "Resource": [
+        "arn:aws:sqs:us-east-1:ACCOUNT_ID:ankigenai-jobs",
+        "arn:aws:sqs:us-east-1:ACCOUNT_ID:ankigenai-jobs-dlq"
+      ]
+    },
+    {
+      "Sid": "CreateAnkiGenAISqsQueues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:CreateQueue"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageAnkiGenAIApiGatewayV2",
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:POST",
+        "apigateway:PUT",
+        "apigateway:PATCH",
+        "apigateway:DELETE"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:us-east-1::/apis",
+        "arn:aws:apigateway:us-east-1::/apis/*",
+        "arn:aws:apigateway:us-east-1::/apis/*/routes",
+        "arn:aws:apigateway:us-east-1::/apis/*/routes/*",
+        "arn:aws:apigateway:us-east-1::/apis/*/integrations",
+        "arn:aws:apigateway:us-east-1::/apis/*/integrations/*",
+        "arn:aws:apigateway:us-east-1::/apis/*/stages",
+        "arn:aws:apigateway:us-east-1::/apis/*/stages/*"
+      ]
     }
   ]
 }

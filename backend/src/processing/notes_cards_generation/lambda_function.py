@@ -55,6 +55,10 @@ def _response(status_code: int, payload: dict) -> dict:
 
 
 def _extract_payload(event: dict) -> dict:
+    if isinstance(event, dict) and isinstance(event.get("Records"), list) and event["Records"]:
+        first = event["Records"][0]
+        if first.get("eventSource") == "aws:sqs" and isinstance(first.get("body"), str):
+            return json.loads(first["body"])
     if isinstance(event, dict) and isinstance(event.get("body"), str):
         return json.loads(event["body"])
     return event
