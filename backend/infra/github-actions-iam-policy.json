@@ -52,6 +52,8 @@
         "ecr:DescribeRepositories",
         "ecr:TagResource",
         "ecr:UntagResource",
+        "ecr:SetRepositoryPolicy",
+        "ecr:GetRepositoryPolicy",
         "ecr:PutLifecyclePolicy",
         "ecr:GetLifecyclePolicy",
         "ecr:PutImageScanningConfiguration",

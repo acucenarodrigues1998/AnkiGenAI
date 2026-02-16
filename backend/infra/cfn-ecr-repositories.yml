@@ -11,6 +11,19 @@ Resources:
           Value: AnkiGenAI
       ImageScanningConfiguration:
         ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
@@ -39,6 +52,19 @@ Resources:
           Value: AnkiGenAI
       ImageScanningConfiguration:
         ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
@@ -67,6 +93,19 @@ Resources:
           Value: AnkiGenAI
       ImageScanningConfiguration:
         ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
@@ -95,6 +134,19 @@ Resources:
           Value: AnkiGenAI
       ImageScanningConfiguration:
         ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
@@ -123,6 +175,19 @@ Resources:
           Value: AnkiGenAI
       ImageScanningConfiguration:
         ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
@@ -151,6 +216,19 @@ Resources:
           Value: AnkiGenAI
       ImageScanningConfiguration:
         ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
@@ -179,6 +257,19 @@ Resources:
           Value: AnkiGenAI
       ImageScanningConfiguration:
         ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
@@ -207,6 +298,19 @@ Resources:
           Value: AnkiGenAI
       ImageScanningConfiguration:
         ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       LifecyclePolicy:
         LifecyclePolicyText: |
           {
