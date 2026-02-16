@@ -73,10 +73,11 @@ jobs:
           REPO_NAME: ${{ matrix.lambda_name }}
           DOCKERFILE_DIR: ${{ matrix.docker_dir }}
         run: |
-          aws ecr describe-repositories --repository-names $REPO_NAME >/dev/null 2>&1 || \
-            aws ecr create-repository \
-              --repository-name $REPO_NAME \
-              --image-scanning-configuration scanOnPush=false
+          if ! aws ecr describe-repositories --repository-names $REPO_NAME >/dev/null 2>&1; then
+            echo "Missing ECR repository: $REPO_NAME"
+            echo "Create it by deploying backend/infra/cfn-ecr-repositories.yml before running this workflow."
+            exit 1
+          fi
 
           docker build \
             --platform linux/amd64 \
