@@ -45,7 +45,8 @@ $lambda_paths = @(
     (Join-Path $SrcPath "processing/apkg_generation"),
     (Join-Path $SrcPath "api_gateway/upload_input_images"),
     (Join-Path $SrcPath "api_gateway/get_deck_download"),
-    (Join-Path $SrcPath "api_gateway/get_job_status")
+    (Join-Path $SrcPath "api_gateway/get_job_status"),
+    (Join-Path $SrcPath "api_gateway/list_decks")
 )
 
 foreach ($lambda_path in $lambda_paths) {

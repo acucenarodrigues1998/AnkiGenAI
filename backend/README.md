@@ -107,6 +107,7 @@ If workflows fail with IAM permission errors, update the `github-actions` IAM us
 
 After deployment, the CloudFormation output `HttpApiUrl` exposes the API Gateway base URL.
 
+- List existing decks (optional language filter): `GET <HttpApiUrl>/decks` and `GET <HttpApiUrl>/decks?language=en-US`
 - Check status/download info: `GET <HttpApiUrl>/decks/<job_id>`
 - Generate pre-signed download URL: `GET <HttpApiUrl>/decks/<job_id>?expires_in=3600`
 - Direct redirect to file download: `GET <HttpApiUrl>/decks/<job_id>?redirect=true`

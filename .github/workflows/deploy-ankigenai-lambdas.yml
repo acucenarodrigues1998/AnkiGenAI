@@ -36,6 +36,8 @@ jobs:
             docker_dir: backend/src/api_gateway
           - lambda_name: get_job_status
             docker_dir: backend/src/api_gateway
+          - lambda_name: list_decks
+            docker_dir: backend/src/api_gateway
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

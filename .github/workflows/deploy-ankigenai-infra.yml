@@ -122,6 +122,7 @@ jobs:
             "upload_input_images:backend/src/api_gateway"
             "get_deck_download:backend/src/api_gateway"
             "get_job_status:backend/src/api_gateway"
+            "list_decks:backend/src/api_gateway"
           )
 
           for TARGET in "${TARGETS[@]}"; do

@@ -289,6 +289,47 @@ Resources:
             ]
           }
 
+  ListDecksECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: list_decks
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaEcrImageRetrievalPolicy
+            Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action:
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+
   ApkgGenerationECRRepository:
     Type: AWS::ECR::Repository
     Properties:
@@ -372,6 +413,12 @@ Outputs:
     Value: !GetAtt GetJobStatusECRRepository.RepositoryUri
     Export:
       Name: GetJobStatusECRUri
+
+  ListDecksECRRepositoryUri:
+    Description: URI of ECR Repository for list_decks Lambda
+    Value: !GetAtt ListDecksECRRepository.RepositoryUri
+    Export:
+      Name: ListDecksECRUri
 
   ApkgGenerationECRRepositoryUri:
     Description: URI of ECR Repository for apkg_generation Lambda

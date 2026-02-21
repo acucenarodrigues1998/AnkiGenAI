@@ -199,6 +199,26 @@ Resources:
           JOBS_PK_NAME: job_id
           OUTPUT_BUCKET_NAME: !Ref OutputBucketName
 
+  ListDecksFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: list_decks
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/list_decks:${ImageTag}'
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/${RoleName}'
+      Timeout: 900
+      MemorySize: 512
+      Architectures:
+        - x86_64
+      Tags:
+        - Key: project
+          Value: AnkiGenAI
+      Environment:
+        Variables:
+          DECKS_TABLE_NAME: !Ref DecksTableName
+          DECKS_PK_NAME: deckID
+
   GetDeckDownloadFunctionUrl:
     Type: AWS::Lambda::Url
     Properties:
@@ -344,6 +364,14 @@ Resources:
       IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GetDeckDownloadFunction.Arn}/invocations'
       PayloadFormatVersion: '2.0'
 
+  ListDecksApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ListDecksFunction.Arn}/invocations'
+      PayloadFormatVersion: '2.0'
+
   EventControllerApiRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -371,6 +399,13 @@ Resources:
       ApiId: !Ref AnkiHttpApi
       RouteKey: 'GET /decks/{job_id}'
       Target: !Sub 'integrations/${GetDeckDownloadApiIntegration}'
+
+  ListDecksApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref AnkiHttpApi
+      RouteKey: 'GET /decks'
+      Target: !Sub 'integrations/${ListDecksApiIntegration}'
 
   EventControllerApiPermission:
     Type: AWS::Lambda::Permission
@@ -401,6 +436,14 @@ Resources:
     Properties:
       Action: lambda:InvokeFunction
       FunctionName: !Ref GetDeckDownloadFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${AnkiHttpApi}/*/*'
+
+  ListDecksApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ListDecksFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${AnkiHttpApi}/*/*'
 
@@ -480,6 +523,16 @@ Outputs:
   GetDeckDownloadFunctionName:
     Description: Name of Get Deck Download Lambda
     Value: !Ref GetDeckDownloadFunction
+
+  ListDecksFunctionArn:
+    Description: ARN of List Decks Lambda
+    Value: !GetAtt ListDecksFunction.Arn
+    Export:
+      Name: ListDecksFunctionArn
+
+  ListDecksFunctionName:
+    Description: Name of List Decks Lambda
+    Value: !Ref ListDecksFunction
 
   GetDeckDownloadFunctionUrlEndpoint:
     Description: Public function URL for deck status/download API
