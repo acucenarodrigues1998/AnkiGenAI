@@ -4,7 +4,7 @@ import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Iterable, Optional
 
 import boto3
 import requests
@@ -170,6 +170,21 @@ def _upload_image_to_s3(local_path: Path, *, job_id: str, card_folder: str, file
     return f"s3://{ARTIFACTS_BUCKET_NAME}/{key}"
 
 
+def _iter_payload_cards(payload: dict) -> Iterable[dict]:
+    themes = payload.get("themes")
+    if not isinstance(themes, list):
+        raise ValueError("payload precisa ter cards em 'themes[].cards'")
+    for theme in themes:
+        if not isinstance(theme, dict):
+            continue
+        cards = theme.get("cards", [])
+        if not isinstance(cards, list):
+            continue
+        for card in cards:
+            if isinstance(card, dict):
+                yield card
+
+
 def attach_serper_images_to_payload(
     payload: dict,
     *,
@@ -181,23 +196,11 @@ def attach_serper_images_to_payload(
     base_dir.mkdir(parents=True, exist_ok=True)
 
     target_language = payload.get("target_language") or payload.get("language") or ""
-    payload_study_type = (payload.get("study_type") or "").strip().lower()
     params = language_to_google_params(target_language)
     hl = params["hl"]
     gl = params["gl"]
 
-    for idx, item in enumerate(payload.get("cards", []), start=1):
-        item_study_type = (item.get("study_type") or payload_study_type or "").strip().lower()
-        anki_card_type = (item.get("anki_card_type") or "").strip().lower()
-        card = item.get("card", item)
-
-        if item_study_type == "phonetics" or anki_card_type.startswith("phonetics_"):
-            card["image_primary_path"] = ""
-            card["image_alternative_path"] = ""
-            card["image_primary_url"] = ""
-            card["image_alternative_url"] = ""
-            continue
-
+    for idx, card in enumerate(_iter_payload_cards(payload), start=1):
         query_target = (card.get("image_search_query") or "").strip()
         if not query_target:
             card["image_primary_path"] = ""

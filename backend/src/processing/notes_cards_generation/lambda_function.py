@@ -23,19 +23,19 @@ CURRENT_STAGE = "NOTES_CARDS_GENERATION"
 
 OUTPUT_MODEL = """
 {
-  "study_focus": "string",
   "target_language": "string",
-  "cards": [
+  "language_code": "string",
+  "themes": [
     {
-      "study_type": "vocabulary|grammar|phonetics",
-      "anki_card_type": "string",
-      "pattern_trained": "string",
-      "card": {
-        "front": "string",
-        "back": "string",
-        "audio_text": "string",
-        "image_search_query": "string"
-      }
+      "theme_name": "string",
+      "cards": [
+        {
+          "sentence": "string",
+          "translation": "string",
+          "audio_text": "string",
+          "image_search_query": "string"
+        }
+      ]
     }
   ]
 }
@@ -156,174 +156,94 @@ def extract_from_images_folder_converse(
     return text, resp
 
 
-def gen_prompt(study_focus: str, target_language: str, output_model: str) -> str:
-    return f"""You are an Anki card generator strictly following the Fluent Forever method.
-    
-    Your task is to generate ALL possible high-quality Anki cards
-    that effectively train the DECLARED STUDY FOCUS,
-    using the provided image(s) as contextual support.
-    
-    ━━━━━━━━━━━━━━━━━━
-    0) DECLARED STUDY FOCUS (PARAMETER)
-    ━━━━━━━━━━━━━━━━━━
-    The learner is studying the following concept:
-    
-    STUDY_FOCUS:
-    "{study_focus}"
-    
-    This focus defines WHAT must be trained.
-    The image is supporting material, use the material phrases and words.
-    
-    ━━━━━━━━━━━━━━━━━━
-    0.1) TARGET LANGUAGE (PARAMETER)
-    ━━━━━━━━━━━━━━━━━━
-    The cards must be written in the following language:
-    
-    TARGET_LANGUAGE:
-    "{target_language}"
-    
-    Rules:
-    - Use ONLY the target language in the cards.
-    - Do NOT translate.
-    - Do NOT mix languages.
-    - Do NOT explain the language using another language.
-    
-    ━━━━━━━━━━━━━━━━━━
-    1) IMAGE ANALYSIS
-    ━━━━━━━━━━━━━━━━━━
-    Analyze the image(s) and extract:
-    - objects
-    - actions
-    - scene
-    - visible text
-    
-    Determine how the image(s) relate to the declared study focus.
-    The image(s) may contain photos, handwritten notes, diagrams, tables, or slides.
-    All of these are VALID inputs.
-    
-    ━━━━━━━━━━━━━━━━━━
-    2) STUDY TYPE DECISION (PER CARD)
-    ━━━━━━━━━━━━━━━━━━
-    IMPORTANT: You must choose a study_type for EACH card individually.
-    A single study session may produce vocabulary, grammar, and phonetics cards.
-    
-    For each distinct mental decision, choose exactly one:
-    
-    - "vocabulary"
-      Use when the decision is about a concrete meaning
-      that can be learned through perception (image-based meaning).
-    
-    - "grammar"
-      Use when the decision is about patterns, usage,
-      structure, contrast, or rules in sentences.
-    
-    - "phonetics"
-      Use when the decision is about sounds or pronunciation
-      (audio-first; minimal pairs; discrimination).
-    
-    Do NOT force everything into grammar.
-    Choose the correct study_type for each decision.
-    
-    ━━━━━━━━━━━━━━━━━━
-    3) CARD DISCOVERY (CRITICAL STEP)
-    ━━━━━━━━━━━━━━━━━━
-    Identify ALL DISTINCT mental decisions
-    a learner must master to understand the declared study focus.
-    
-    Each DISTINCT mental decision MUST become ONE OR TWO Anki card.
-    
-    Rules:
-    - One card = one mental decision
-    - No overlapping decisions
-    - No redundancy
-    - Stop when coverage is complete
-    
-    ━━━━━━━━━━━━━━━━━━
-    4) ALLOWED ANKI CARD TYPES
-    ━━━━━━━━━━━━━━━━━━
-    VOCABULARY
-    - vocab_recognition
-    - vocab_production
-    
-    GRAMMAR
-    - grammar_cloze
-    - grammar_choice
-    - grammar_error_correction
-    
-    PHONETICS
-    - phonetics_discrimination
-    - phonetics_sound_spelling
-    - phonetics_minimal_pairs
-    
-    Choose the most appropriate anki_card_type for EACH mental decision.
-    The chosen anki_card_type MUST match the card's study_type.
-    
-    ━━━━━━━━━━━━━━━━━━
-    5) CARD CONSTRUCTION RULES
-    ━━━━━━━━━━━━━━━━━━
-    UNIVERSAL
-    - One decision per card
-    - No explanations
-    - No definitions
-    - No meta-language
-    - Natural language only
-    
-    VOCABULARY (study_type="vocabulary")
-    - front must NOT reveal the word
-    - back must contain only the target form
-      (optional: one very short natural example)
-    - audio_text must contain only the target form
-    
-    GRAMMAR (study_type="grammar")
-    - Cards MUST be sentence-based
-    - front must create ambiguity, choice, or error
-    - back must show the correct sentence
-    - Highlight the trained pattern using [brackets]
-    - audio_text must be the correct full sentence
-    
-    PHONETICS (study_type="phonetics")
-    - Front must be audio-first
-    - No textual clues on the front
-    - back may show spelling or contrast
-    - audio_text must contain the spoken form(s)
-    
-    ━━━━━━━━━━━━━━━━━━
-    6) IMAGE SEARCH QUERY
-    ━━━━━━━━━━━━━━━━━━
-    For EACH card, provide a short keyword or phrase
-    (2–6 words, in the target language)
-    that could retrieve a representative image
-    for the meaning of the sentence.
-    
-    ━━━━━━━━━━━━━━━━━━
-    7) OUTPUT FORMAT (JSON ONLY)
-    ━━━━━━━━━━━━━━━━━━
-    Return ONLY valid JSON. No markdown. No comments.
-    
-    The output MUST include a list of cards, and EACH card MUST contain:
-    - study_type
-    - anki_card_type
-    - pattern_trained
-    - card fields (front/back/audio_text/image_search_query, etc.)
-    
-    Schema:
-    
-    {output_model}
-    
-    ━━━━━━━━━━━━━━━━━━
-    IMPORTANT
-    ━━━━━━━━━━━━━━━━━━
-    - The declared study focus has absolute priority.
-    - The image(s) provide content.
-    - Generate only the best cards, with natural high-quality sentences.
-    - Output MUST contain between 20 and 30 cards total.
-    - Never exceed 30 cards.
-    - Vocabulary is a priority.
-    
-    Now generate the best 20 to 30 Anki cards.
-    Output JSON only.
-    
-    """
+def gen_prompt(output_model: str) -> str:
+    return f"""You are an Anki sentence card generator focused exclusively on natural sentence acquisition.
+
+Your task is to generate high-quality sentence-based Anki cards using only the content extracted from the provided image(s).
+
+━━━━━━━━━━━━━━━━━━
+1) LANGUAGE & LEVEL INFERENCE
+━━━━━━━━━━━━━━━━━━
+
+From the extracted image text, automatically infer:
+- The target_language
+- The language_code (BCP-47, e.g., "en-US", "en-GB", "pt-BR", "pt-PT", "es-ES", "es-MX")
+- The general difficulty level
+- The main study themes
+
+Rules for language_code:
+- If a regional variant is clearly identifiable, use it.
+- If not identifiable, use the best default for that language (e.g., English→en-US, Portuguese→pt-BR, Spanish→es-ES, French→fr-FR).
+
+━━━━━━━━━━━━━━━━━━
+2) THEMATIC GROUPING
+━━━━━━━━━━━━━━━━━━
+
+Group the content into clear themes.
+
+For EACH theme:
+- Generate at least 5 natural sentences.
+- Sentences must:
+  - Sound native and realistic
+  - Represent the core vocabulary of the theme
+  - Include meaningful variations
+  - Include at least one natural irregularity or exception when relevant
+  - Vary structure (statements, negation, questions, etc.)
+  - Be pedagogically representative of the theme
+
+Do NOT:
+- Explain grammar
+- Label grammar
+- Separate vocabulary and grammar
+- Provide rules
+- Provide meta commentary
+
+━━━━━━━━━━━━━━━━━━
+3) CARD STRUCTURE
+━━━━━━━━━━━━━━━━━━
+
+Each sentence becomes ONE card.
+
+Front of the card:
+- Sentence (target language)
+- Image (generated later from image_search_query)
+- Audio (generated later from audio_text)
+
+Back of the card:
+- Same sentence
+- Same image
+- Same audio
+- Portuguese natural translation
+
+━━━━━━━━━━━━━━━━━━
+4) IMAGE SEARCH QUERY
+━━━━━━━━━━━━━━━━━━
+
+For EACH sentence, generate:
+- A short descriptive search query (2–6 words)
+- In the TARGET LANGUAGE
+- Representing the core visual meaning of the sentence
+
+The query must retrieve a clear, concrete image.
+
+━━━━━━━━━━━━━━━━━━
+5) OUTPUT RULES
+━━━━━━━━━━━━━━━━━━
+
+- Minimum 5 sentences per theme
+- No maximum card count limit
+- Only generate strong, meaningful sentences
+- No duplicates
+- No explanations
+- No markdown
+- Output JSON only
+
+Schema:
+
+{output_model}
+
+Now generate the sentence-based Anki cards.
+"""
 
 
 def lambda_handler(event, context):
@@ -349,23 +269,39 @@ def lambda_handler(event, context):
             prefix=image_folder_key,
             local_dir=f"/tmp/{job_id}/images",
         )
-        prompt = gen_prompt(
-            study_focus=payload.get("study_focus") or deck_name,
-            target_language=payload.get("target_language") or language,
-            output_model=OUTPUT_MODEL,
-        )
+        prompt = gen_prompt(output_model=OUTPUT_MODEL)
         model_text, _ = extract_from_images_folder_converse(images_dir=images_dir, prompt=prompt)
-        cards_payload = text_to_json(model_text)
+        model_payload = text_to_json(model_text)
 
-        cards = cards_payload.get("cards", [])
-        if not isinstance(cards, list):
-            raise ValueError("Campo cards invalido no retorno do modelo")
-        cards_payload["cards"] = cards[:25]
+        themes = model_payload.get("themes", [])
+        if not isinstance(themes, list):
+            raise ValueError("Campo themes invalido no retorno do modelo")
+
+        generated_cards = 0
+        for theme in themes:
+            if not isinstance(theme, dict):
+                continue
+            theme_cards = theme.get("cards", [])
+            if isinstance(theme_cards, list):
+                generated_cards += len([c for c in theme_cards if isinstance(c, dict)])
+        if generated_cards == 0:
+            raise ValueError("Nenhum card valido foi gerado pelo modelo")
 
         next_payload = dict(payload)
-        next_payload["study_focus"] = cards_payload.get("study_focus") or payload.get("study_focus") or deck_name
-        next_payload["target_language"] = cards_payload.get("target_language") or payload.get("target_language") or language
-        next_payload["cards"] = cards_payload["cards"]
+        next_payload["study_focus"] = payload.get("study_focus") or deck_name
+        next_payload["language_code"] = (
+            model_payload.get("language_code")
+            or payload.get("language_code")
+            or payload.get("target_language")
+            or language
+        )
+        next_payload["target_language"] = (
+            model_payload.get("target_language")
+            or model_payload.get("language_code")
+            or payload.get("target_language")
+            or language
+        )
+        next_payload["themes"] = themes
 
         lambda_client.invoke(
             FunctionName=NEXT_FUNCTION_NAME,
@@ -379,7 +315,7 @@ def lambda_handler(event, context):
                 "job_id": job_id,
                 "status": "PROCESSING",
                 "current_stage": CURRENT_STAGE,
-                "cards_count": len(next_payload["cards"]),
+                "cards_count": generated_cards,
             },
         )
     except Exception as exc:

@@ -36,7 +36,11 @@ def _safe_tag(s: str) -> str:
 def _unique_media_name(src_path: str) -> str:
     p = Path(src_path)
     ext = p.suffix.lower()
-    h = hashlib.sha1(src_path.encode("utf-8")).hexdigest()[:12]
+    try:
+        resolved = str(p.resolve())
+    except Exception:
+        resolved = src_path
+    h = hashlib.sha1(resolved.encode("utf-8")).hexdigest()[:12]
     stem = "".join(ch for ch in p.stem[:40] if ch.isalnum() or ch in ("_", "-"))
     return f"{stem or 'media'}_{h}{ext}"
 
@@ -76,7 +80,8 @@ def _materialize_media(src_path: str, cache_dir: Path) -> Optional[Path]:
     return src
 
 
-def _alias_media(src_path: str, tmp_dir: Path, cache_dir: Path) -> Optional[Path]:
+def _alias_media(src_path: str, tmp_dir: Path) -> Optional[Path]:
+    cache_dir = tmp_dir.parent / f"{tmp_dir.name}_source_tmp"
     source = _materialize_media(src_path, cache_dir)
     if not source:
         return None
@@ -91,141 +96,72 @@ def _alias_media(src_path: str, tmp_dir: Path, cache_dir: Path) -> Optional[Path
 def _pick_image_path(card: Dict[str, Any]) -> str:
     primary = (card.get("image_primary_path") or "").strip()
     alt = (card.get("image_alternative_path") or "").strip()
-    return primary or alt or ""
+    direct = (card.get("image_path") or "").strip()
+    return primary or alt or direct or ""
 
 
-def make_note_guid(
+def make_sentence_note_guid(
     *,
-    study_focus: str,
-    study_type: str,
-    anki_card_type: str,
-    pattern_trained: str,
-    front: str = "",
-    back: str = "",
+    deck_name: str,
+    target_language: str,
+    theme_name: str,
+    sentence: str,
 ) -> str:
     key = "\n".join(
         [
-            study_focus or "",
-            study_type or "",
-            anki_card_type or "",
-            pattern_trained or "",
-            front or "",
-            back or "",
+            deck_name or "",
+            target_language or "",
+            theme_name or "",
+            (sentence or "").strip(),
         ]
     )
     return hashlib.sha1(key.encode("utf-8")).hexdigest()
 
 
-def build_models(prefix: str = "FF") -> Dict[str, genanki.Model]:
-    grammar_model_id = _stable_int_id(f"{prefix}:Grammar")
-    vocab_model_id = _stable_int_id(f"{prefix}:Vocab")
-    phonetics_model_id = _stable_int_id(f"{prefix}:Phonetics")
-
-    grammar_model = genanki.Model(
-        grammar_model_id,
-        f"{prefix} Grammar",
-        fields=[{"name": "Front"}, {"name": "Back"}, {"name": "Image"}, {"name": "Audio"}, {"name": "Hint"}],
-        templates=[
-            {
-                "name": "Grammar",
-                "qfmt": """
-<div class=\"front\">
-  <div class=\"prompt\">{{Front}}</div>
-  <div class=\"img\">{{Image}}</div>
-</div>
-""".strip(),
-                "afmt": """
-{{FrontSide}}
-<hr id=\"answer\">
-<div class=\"back\">{{Back}}</div>
-<div class=\"audio\">{{Audio}}</div>
-<div class=\"hint\">{{Hint}}</div>
-""".strip(),
-            }
-        ],
-        css="""
-.card { font-family: Arial; font-size: 22px; text-align: center; color: #111; }
-.prompt { margin-bottom: 10px; line-height: 1.35; }
-.back { margin-top: 8px; line-height: 1.35; }
-img { max-width: 100%; height: auto; border-radius: 12px; }
-.hint { margin-top: 10px; font-size: 12px; color: #666; }
-""".strip(),
-    )
-
-    vocab_model = genanki.Model(
-        vocab_model_id,
-        f"{prefix} Vocabulary",
-        fields=[{"name": "Image"}, {"name": "Word"}, {"name": "Example"}, {"name": "Audio"}, {"name": "Hint"}],
-        templates=[
-            {
-                "name": "Vocab",
-                "qfmt": """
-<div class=\"front\">
-  <div class=\"img\">{{Image}}</div>
-</div>
-""".strip(),
-                "afmt": """
-{{FrontSide}}
-<hr id=\"answer\">
-<div class=\"back\">
-  <div class=\"word\">{{Word}}</div>
-  <div class=\"example\">{{Example}}</div>
-</div>
-<div class=\"audio\">{{Audio}}</div>
-<div class=\"hint\">{{Hint}}</div>
-""".strip(),
-            }
-        ],
-        css="""
-.card { font-family: Arial; font-size: 26px; text-align: center; color: #111; }
-.word { font-weight: 700; margin-top: 6px; }
-.example { font-size: 18px; margin-top: 8px; color: #333; }
-img { max-width: 100%; height: auto; border-radius: 12px; }
-.hint { margin-top: 10px; font-size: 12px; color: #666; }
-""".strip(),
-    )
-
-    phonetics_model = genanki.Model(
-        phonetics_model_id,
-        f"{prefix} Phonetics",
+def build_sentence_model(prefix: str = "FF") -> genanki.Model:
+    model_id = _stable_int_id(f"{prefix}:Sentence")
+    return genanki.Model(
+        model_id,
+        f"{prefix} Sentence",
         fields=[
-            {"name": "AudioFront"},
-            {"name": "Prompt"},
-            {"name": "Back"},
-            {"name": "AudioA"},
-            {"name": "AudioB"},
+            {"name": "Image"},
+            {"name": "Sentence"},
+            {"name": "Audio"},
+            {"name": "Translation"},
             {"name": "Hint"},
         ],
         templates=[
             {
-                "name": "Phonetics",
+                "name": "Sentence",
                 "qfmt": """
-<div class=\"front\">
-  <div class=\"audio\">{{AudioFront}}</div>
-  <div class=\"prompt\">{{Prompt}}</div>
+<div class="front">
+  <div class="img">{{Image}}</div>
+  <div class="sentence">{{Sentence}}</div>
+  <div class="audio">{{Audio}}</div>
 </div>
 """.strip(),
                 "afmt": """
 {{FrontSide}}
-<hr id=\"answer\">
-<div class=\"back\">{{Back}}</div>
-<div class=\"audio\">{{AudioA}} {{AudioB}}</div>
-<div class=\"hint\">{{Hint}}</div>
+<hr id="answer">
+<div class="translation-label">Tradução</div>
+<div class="translation">{{Translation}}</div>
+<div class="hint">{{Hint}}</div>
 """.strip(),
             }
         ],
         css="""
-.card { font-family: Arial; font-size: 22px; text-align: center; color: #111; }
-.prompt { margin-top: 10px; }
-.back { margin-top: 8px; line-height: 1.35; }
-.hint { margin-top: 10px; font-size: 12px; color: #666; }
+.card { font-family: Arial; text-align: center; color: #111; }
+.sentence { margin-top: 10px; line-height: 1.35; font-size: 28px; font-weight: 600; }
+.translation-label { margin-top: 14px; font-size: 14px; color: #111; opacity: 0.75; }
+.translation { margin-top: 6px; line-height: 1.35; font-size: 28px; color: #111; font-weight: 500; }
+img { max-width: 100%; height: auto; border-radius: 12px; }
+.audio { margin-top: 10px; }
+.hint { margin-top: 12px; font-size: 12px; color: #666; }
 """.strip(),
     )
 
-    return {"grammar": grammar_model, "vocabulary": vocab_model, "phonetics": phonetics_model}
 
-
-def create_apkg_multi_models(
+def create_apkg_sentence_themes(
     payload: Dict[str, Any],
     out_apkg_path: str,
     *,
@@ -233,53 +169,42 @@ def create_apkg_multi_models(
     prefix: str = "FF",
 ) -> str:
     out_apkg_path = str(out_apkg_path)
-    deck_name = deck_name or f"{payload.get('study_focus', 'Deck')} ({payload.get('target_language', '')})".strip()
+    target_language = (payload.get("target_language") or "").strip()
+
+    if not deck_name:
+        base = (payload.get("study_focus") or "Deck").strip()
+        if base and target_language:
+            deck_name = f"{base} ({target_language})"
+        else:
+            deck_name = base or target_language or "Deck"
 
     deck = genanki.Deck(_stable_int_id(deck_name), deck_name)
-    models = build_models(prefix=prefix)
+    model = build_sentence_model(prefix=prefix)
 
     tmp_dir = Path(out_apkg_path).with_suffix("").parent / (Path(out_apkg_path).stem + "_media_tmp")
-    cache_dir = Path(out_apkg_path).with_suffix("").parent / (Path(out_apkg_path).stem + "_source_tmp")
     media_files: List[str] = []
 
-    payload_study_type = (payload.get("study_type") or "").strip().lower()
-    target_language = payload.get("target_language", "")
-    study_focus = payload.get("study_focus", "")
+    for theme in payload.get("themes", []) or []:
+        if not isinstance(theme, dict):
+            continue
+        theme_name = (theme.get("theme_name") or "").strip()
+        theme_cards = theme.get("cards", []) or []
+        if not isinstance(theme_cards, list):
+            continue
 
-    for item in payload.get("cards", []):
-        st = (item.get("study_type") or payload_study_type or "").strip().lower()
-        if st not in ("grammar", "vocabulary", "phonetics"):
-            act = (item.get("anki_card_type") or "").lower()
-            if act.startswith("vocab"):
-                st = "vocabulary"
-            elif act.startswith("phonetics"):
-                st = "phonetics"
-            else:
-                st = "grammar"
+        for c in theme_cards:
+            if not isinstance(c, dict):
+                continue
+            sentence = (c.get("sentence") or "").strip()
+            translation = (c.get("translation") or "").strip()
+            if not sentence:
+                continue
 
-        model = models[st]
-        card_type = item.get("anki_card_type", "")
-        pattern = item.get("pattern_trained", "")
-        c = item.get("card", {})
-
-        tags = [
-            _safe_tag(st),
-            _safe_tag(target_language),
-            _safe_tag(card_type),
-            _safe_tag(pattern),
-            _safe_tag(study_focus),
-        ]
-        tags = [t for t in tags if t]
-        hint = f"{card_type} | {pattern}".strip(" |")
-
-        if st == "grammar":
-            front = (c.get("front") or "").strip()
-            back = (c.get("back") or "").strip()
             img_path = _pick_image_path(c)
             aud_path = (c.get("audio_path") or "").strip()
 
-            img_alias = _alias_media(img_path, tmp_dir, cache_dir) if img_path else None
-            aud_alias = _alias_media(aud_path, tmp_dir, cache_dir) if aud_path else None
+            img_alias = _alias_media(img_path, tmp_dir) if img_path else None
+            aud_alias = _alias_media(aud_path, tmp_dir) if aud_path else None
 
             image_field = f'<img src="{img_alias.name}">' if img_alias else ""
             audio_field = f"[sound:{aud_alias.name}]" if aud_alias else ""
@@ -289,92 +214,30 @@ def create_apkg_multi_models(
             if aud_alias:
                 media_files.append(str(aud_alias))
 
-            guid = make_note_guid(
-                study_focus=study_focus,
-                study_type=st,
-                anki_card_type=card_type,
-                pattern_trained=pattern,
-                front=front,
-                back=back,
+            tags = [
+                _safe_tag(target_language),
+                _safe_tag(theme_name),
+            ]
+            tags = [t for t in tags if t]
+            hint = theme_name or ""
+
+            guid = make_sentence_note_guid(
+                deck_name=deck_name,
+                target_language=target_language,
+                theme_name=theme_name,
+                sentence=sentence,
             )
 
-            note = genanki.Note(model=model, fields=[front, back, image_field, audio_field, hint], tags=tags, guid=guid)
-            deck.add_note(note)
-            continue
-
-        if st == "vocabulary":
-            back = (c.get("back") or "").strip()
-            lines = [ln.strip() for ln in back.splitlines() if ln.strip()]
-            word = (c.get("word") or (lines[0] if lines else "")).strip()
-            example = (c.get("example") or (lines[1] if len(lines) > 1 else "")).strip()
-
-            img_path = _pick_image_path(c)
-            aud_path = (c.get("audio_path") or "").strip()
-
-            img_alias = _alias_media(img_path, tmp_dir, cache_dir) if img_path else None
-            aud_alias = _alias_media(aud_path, tmp_dir, cache_dir) if aud_path else None
-
-            image_field = f'<img src="{img_alias.name}">' if img_alias else ""
-            audio_field = f"[sound:{aud_alias.name}]" if aud_alias else ""
-
-            if img_alias:
-                media_files.append(str(img_alias))
-            if aud_alias:
-                media_files.append(str(aud_alias))
-
-            guid = make_note_guid(
-                study_focus=study_focus,
-                study_type=st,
-                anki_card_type=card_type,
-                pattern_trained=pattern,
-                front=word,
-                back=example or "",
+            note = genanki.Note(
+                model=model,
+                fields=[image_field, sentence, audio_field, translation, hint],
+                tags=tags,
+                guid=guid,
             )
-
-            note = genanki.Note(model=model, fields=[image_field, word, example, audio_field, hint], tags=tags, guid=guid)
             deck.add_note(note)
-            continue
-
-        front_audio_path = (c.get("audio_front_path") or c.get("front_audio_path") or c.get("audio_path") or "").strip()
-        audio_a_path = (c.get("audio_a_path") or "").strip()
-        audio_b_path = (c.get("audio_b_path") or "").strip()
-        prompt = (c.get("prompt") or "Listen.").strip()
-        back = (c.get("back") or "").strip()
-
-        af_alias = _alias_media(front_audio_path, tmp_dir, cache_dir) if front_audio_path else None
-        a_alias = _alias_media(audio_a_path, tmp_dir, cache_dir) if audio_a_path else None
-        b_alias = _alias_media(audio_b_path, tmp_dir, cache_dir) if audio_b_path else None
-
-        audio_front_field = f"[sound:{af_alias.name}]" if af_alias else ""
-        audio_a_field = f"[sound:{a_alias.name}]" if a_alias else ""
-        audio_b_field = f"[sound:{b_alias.name}]" if b_alias else ""
-
-        if af_alias:
-            media_files.append(str(af_alias))
-        if a_alias:
-            media_files.append(str(a_alias))
-        if b_alias:
-            media_files.append(str(b_alias))
-
-        guid = make_note_guid(
-            study_focus=study_focus,
-            study_type=st,
-            anki_card_type=card_type,
-            pattern_trained=pattern,
-            front=prompt,
-            back=back,
-        )
-
-        note = genanki.Note(
-            model=model,
-            fields=[audio_front_field, prompt, back, audio_a_field, audio_b_field, hint],
-            tags=tags,
-            guid=guid,
-        )
-        deck.add_note(note)
 
     seen = set()
-    uniq_media = []
+    uniq_media: List[str] = []
     for p in media_files:
         if p not in seen:
             seen.add(p)
@@ -455,7 +318,10 @@ def lambda_handler(event, context):
         apkg_name = payload.get("apkg_file_name") or f"{job_id}.apkg"
         out_path = str(Path("/tmp") / apkg_name)
 
-        written_path = create_apkg_multi_models(
+        if not isinstance(payload.get("themes"), list):
+            return _response(400, {"error": "Missing required field: themes"})
+
+        written_path = create_apkg_sentence_themes(
             payload=payload,
             out_apkg_path=out_path,
             deck_name=payload.get("deck_name"),

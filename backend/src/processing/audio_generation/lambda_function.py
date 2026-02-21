@@ -4,7 +4,7 @@ import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Dict, Iterable, Literal, Optional
 
 import boto3
 from botocore.exceptions import ClientError
@@ -196,22 +196,39 @@ def _generate_audio_field(
     card[path_key] = _upload_audio_to_s3(Path(local_path), job_id=job_id, card_index=card_index, field_name=path_key)
 
 
+def _iter_payload_cards(payload: Dict[str, Any]) -> Iterable[Dict[str, Any]]:
+    themes = payload.get("themes")
+    if not isinstance(themes, list):
+        raise ValueError("payload precisa ter cards em 'themes[].cards'")
+    for theme in themes:
+        if not isinstance(theme, dict):
+            continue
+        cards = theme.get("cards", [])
+        if not isinstance(cards, list):
+            continue
+        for card in cards:
+            if isinstance(card, dict):
+                yield card
+
+
 def add_audio_paths(
     polly_client,
     payload: Dict[str, Any],
     out_dir: str = "anki_audio",
     audio_key: str = "audio_text",
 ) -> Dict[str, Any]:
-    if "cards" not in payload or not isinstance(payload["cards"], list):
-        raise ValueError("payload precisa ter uma lista em 'cards'")
+    themes = payload.get("themes")
+    if not isinstance(themes, list):
+        raise ValueError("payload precisa ter cards em 'themes[].cards'")
+    has_cards = any(isinstance(t, dict) and isinstance(t.get("cards"), list) and t.get("cards") for t in themes)
+    if not has_cards:
+        raise ValueError("payload precisa ter cards em 'themes[].cards'")
 
     target_language = payload.get("target_language") or payload.get("language") or ""
     vc = resolve_voice(target_language)
     job_id = payload.get("job_id", "job")
 
-    for i, item in enumerate(payload["cards"], start=1):
-        card = item.get("card", item)
-
+    for i, card in enumerate(_iter_payload_cards(payload), start=1):
         _generate_audio_field(
             polly_client,
             card=card,
