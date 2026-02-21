@@ -210,3 +210,5 @@ __marimo__/
 backend/scripts/unit-deploy.ps1
 backend/infra/as-is.yml
 backend/scripts/smoke_test_apkg.py
+backend/notebooks/testing_parts.ipynb
+backend/notebooks/
