@@ -1,126 +1,109 @@
-# AnkiGenAI (Template Base)
+# AnkiGenAI Backend
 
-AWS-based serverless template for Anki deck generation pipelines using Lambda container images.
+Backend for the AnkiGenAI portfolio project.  
+Built as an AWS serverless, event-driven pipeline that receives uploaded images and returns a generated Anki deck.
 
-This README assumes commands are executed from the `backend/` directory.
+## Portfolio Highlights
 
-Current orchestration flow uses API Gateway + SQS + Lambda chaining:
-`API Gateway -> event_controller -> SQS -> notes_cards_generation -> image_download -> audio_generation -> apkg_generation`.
+- Event-driven orchestration with `API Gateway + SQS + Lambda chaining`
+- AI-generated learning content (Amazon Bedrock)
+- Multilingual audio synthesis (Amazon Polly)
+- Async job tracking with DynamoDB
+- Artifact management and deck delivery with S3 pre-signed URLs
+- Reproducible cloud setup with CloudFormation and GitHub Actions
 
-## Overview
+## Processing Flow
 
-This repository is the initial base for the AnkiGenAI architecture. It provisions Lambda functions, API Gateway, SQS queues, ECR repositories, and IAM via CloudFormation, and deploys function images via GitHub Actions.
+`API Gateway -> event_controller -> SQS -> notes_cards_generation -> image_download -> audio_generation -> apkg_generation`
 
-Current processing functions are named to match the first Anki pipeline stages:
-- `notes_cards_generation`
-- `image_download`
-- `audio_generation`
-- `apkg_generation`
+### API Lambdas
 
-Current API handlers:
-- `event_controller`
-- `upload_input_images`
-- `get_deck_download`
-- `get_job_status`
+- `event_controller`: accepts generation requests and enqueues jobs
+- `upload_input_images`: receives base64 images and stores them in S3
+- `get_job_status`: exposes status and current stage for a job
+- `get_deck_download`: returns deck metadata/download URL
 
-## Project Structure
+### Processing Lambdas
 
-- `src/` - Lambda source code
-  - `processing/`
-    - `notes_cards_generation/`
-    - `image_download/`
-    - `audio_generation/`
-    - `apkg_generation/`
-  - `api_gateway/`
-    - `event_controller/`
-    - `upload_input_images/`
-    - `get_deck_download/`
-    - `get_job_status/`
-- `infra/` - CloudFormation templates
-- `scripts/` - Deployment scripts
-- `../.github/workflows/` - CI/CD workflow (repo root)
+- `notes_cards_generation`: extracts study content from images and builds card payload
+- `image_download`: enriches cards with image assets
+- `audio_generation`: generates card audio via Polly
+- `apkg_generation`: builds the final `.apkg` package
+
+## Tech Stack
+
+- AWS Lambda (container images)
+- Amazon API Gateway (HTTP API)
+- Amazon SQS (+ DLQ)
+- Amazon DynamoDB
+- Amazon S3
+- Amazon Bedrock
+- Amazon Polly
+- AWS CloudFormation
+- GitHub Actions
+
+## Project Layout
+
+- `src/processing/` pipeline stages
+- `src/api_gateway/` API handlers
+- `infra/` CloudFormation templates
+- `scripts/` deployment/build scripts
 
 ## Prerequisites
 
-- AWS CLI configured with appropriate permissions
-- Docker installed and running
-- PowerShell (for deployment scripts)
-- Python (for local development)
+- AWS CLI configured with permissions to deploy CloudFormation/IAM/Lambda/S3/SQS/DynamoDB
+- Docker
+- PowerShell (for provided image build script)
+- Python 3.11+ (local development)
 
-## Manual Deployment Steps
+## Manual Deployment (from `backend/`)
 
-1. **Deploy IAM Role**
-   ```bash
-   aws cloudformation deploy \
-     --template-file infra/cfn-lambdas-iam-role.yml \
-     --stack-name ankigenai-lambda-iam-role \
-     --region us-east-1 \
-     --capabilities CAPABILITY_NAMED_IAM
-   ```
+1. Deploy IAM role
+```bash
+aws cloudformation deploy \
+  --template-file infra/cfn-lambdas-iam-role.yml \
+  --stack-name ankigenai-lambda-iam-role \
+  --region us-east-1 \
+  --capabilities CAPABILITY_NAMED_IAM
+```
 
-2. **Deploy ECR Repositories**
-   ```bash
-   aws cloudformation deploy \
-     --template-file infra/cfn-ecr-repositories.yml \
-     --stack-name ankigenai-lambda-ecr-repositories \
-     --region us-east-1
-   ```
+2. Deploy ECR repositories
+```bash
+aws cloudformation deploy \
+  --template-file infra/cfn-ecr-repositories.yml \
+  --stack-name ankigenai-lambda-ecr-repositories \
+  --region us-east-1
+```
 
-3. **Build and push Docker images**
-   ```powershell
-   cd scripts
-   .\build-and-push-images.ps1
-   ```
+3. Build and push Lambda images
+```powershell
+cd scripts
+.\build-and-push-images.ps1
+```
 
-4. **Deploy Lambda Functions**
-   ```bash
-   aws cloudformation deploy \
-     --template-file infra/cfn-lambda-functions.yml \
-    --stack-name ankigenai-lambda-functions \
-    --region us-east-1
-  ```
+4. Deploy Lambda and API stack
+```bash
+aws cloudformation deploy \
+  --template-file infra/cfn-lambda-functions.yml \
+  --stack-name ankigenai-lambda-functions \
+  --region us-east-1
+```
 
-## GitHub Actions IAM Policy Update
+## API Summary
 
-If workflows fail with IAM permission errors, update the `github-actions` IAM user policy using `infra/github-actions-iam-policy.json`.
+Assume `BASE_URL = <HttpApiUrl>` from CloudFormation outputs.
 
-1. Replace `ACCOUNT_ID` in `infra/github-actions-iam-policy.json` with your AWS account id.
-2. Run:
-   ```bash
-   aws iam create-policy-version \
-     --policy-arn arn:aws:iam::<ACCOUNT_ID>:policy/github-actions-ankigenai-deploy \
-     --policy-document file://infra/github-actions-iam-policy.json \
-     --set-as-default
-   ```
-3. If the policy does not exist yet, create and attach it:
-   ```bash
-   aws iam create-policy \
-     --policy-name github-actions-ankigenai-deploy \
-     --policy-document file://infra/github-actions-iam-policy.json
+- `POST {BASE_URL}/upload-input-images`
+- `POST {BASE_URL}/jobs`
+- `GET {BASE_URL}/jobs/{job_id}`
+- `GET {BASE_URL}/decks`
+- `GET {BASE_URL}/decks?language=en-US`
+- `GET {BASE_URL}/decks/{job_id}`
+- `GET {BASE_URL}/decks/{job_id}?expires_in=3600`
+- `GET {BASE_URL}/decks/{job_id}?redirect=true`
 
-   aws iam attach-user-policy \
-     --user-name github-actions \
-     --policy-arn arn:aws:iam::<ACCOUNT_ID>:policy/github-actions-ankigenai-deploy
-   ```
+## CI/CD Notes
 
-## Deck Download API
-
-After deployment, the CloudFormation output `HttpApiUrl` exposes the API Gateway base URL.
-
-- List existing decks (optional language filter): `GET <HttpApiUrl>/decks` and `GET <HttpApiUrl>/decks?language=en-US`
-- Check status/download info: `GET <HttpApiUrl>/decks/<job_id>`
-- Generate pre-signed download URL: `GET <HttpApiUrl>/decks/<job_id>?expires_in=3600`
-- Direct redirect to file download: `GET <HttpApiUrl>/decks/<job_id>?redirect=true`
-
-## Job Status API
-
-After deployment, use `GET <HttpApiUrl>/jobs/<job_id>`.
-
-- Response includes `status`, `current_stage` and `is_finished` (`true` when status is `COMPLETED`, `FAILED` or `CANCELLED`)
-
-## Upload + Enqueue APIs
-
-- Upload images: `POST <HttpApiUrl>/upload-input-images`
-- Enqueue processing job: `POST <HttpApiUrl>/jobs`
-
-The stack also creates `JobsQueueUrl` and `JobsDeadLetterQueueUrl` outputs for SQS.
+- `.github/workflows/deploy-ankigenai-infra.yml` provisions/updates infrastructure
+- `.github/workflows/deploy-ankigenai-lambdas.yml` updates Lambda code via container images
+- IAM policy template for GitHub Actions is available in `infra/github-actions-iam-policy.json`

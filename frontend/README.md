@@ -1,13 +1,32 @@
-# Frontend Workspace
+# AnkiGenAI Frontend
 
-Streamlit app for end users to generate Anki decks from images.
+Streamlit interface for the AnkiGenAI portfolio project.  
+This app turns the backend pipeline into a simple product experience: upload images, start generation, monitor progress, and download the final deck.
+
+## Portfolio Highlights
+
+- Lightweight product UI connected to a serverless backend
+- End-to-end async workflow UX (enqueue -> polling -> completed download)
+- Multi-language deck flow with supported language presets
+- Optional technical diagnostics panel for debugging API responses
+
+## Features
+
+- Upload one or more image files (`png`, `jpg`, `jpeg`, `webp`, `gif`)
+- Create a generation job through backend APIs
+- Live status tracking by job id
+- Deck retrieval with pre-signed download URL
+- Existing deck loading/filtering by language
+
+## API Endpoints Used
 
 - `POST /upload-input-images`
 - `POST /jobs`
 - `GET /jobs/{job_id}`
+- `GET /decks`
 - `GET /decks/{job_id}`
 
-## Run locally
+## Run Locally
 
 From repository root:
 
@@ -18,27 +37,12 @@ pip install -r frontend/requirements.txt
 streamlit run frontend/app.py
 ```
 
-## How to use
+## Usage
 
 1. Set `API Base URL` in the sidebar (CloudFormation output `HttpApiUrl`).
-2. Enter target language and deck name.
-3. Choose an existing deck from DynamoDB (incremental mode) or create a new deck.
-4. Upload one or more image files (`png`, `jpg`, `jpeg`, `webp`, `gif`).
+2. Select target language and enter deck name.
+3. Optionally choose an existing deck for incremental workflow.
+4. Upload your study images.
 5. Click `Generate my deck`.
-6. Follow progress in the right panel.
-7. Click `Download deck` when ready.
-
-The app also supports:
-- automatic status refresh
-- direct download link
-- optional technical panel for debugging/support
-- target language selection from currently supported language codes
-
-## Existing decks (DynamoDB)
-
-Decks are loaded through backend API route:
-
-- `GET /decks`
-- optional filter: `GET /decks?language=pt-BR`
-
-Decks are loaded automatically in the app when target language changes.
+6. Track progress until completion.
+7. Download the generated `.apkg` deck.
