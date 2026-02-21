@@ -44,13 +44,10 @@ LANGUAGE_NAME_TO_CODE = {
     "english": "en-US",
     "french": "fr-FR",
     "francais": "fr-FR",
-    "français": "fr-FR",
     "spanish": "es-ES",
     "espanol": "es-ES",
-    "español": "es-ES",
     "portuguese": "pt-BR",
     "portugues": "pt-BR",
-    "português": "pt-BR",
     "german": "de",
     "italian": "it",
     "japanese": "ja",
@@ -132,7 +129,7 @@ def polly_tts_to_mp3(
     cache: bool = True,
 ) -> str:
     if not text or not text.strip():
-        raise ValueError("text vazio")
+        raise ValueError("Empty text")
 
     out_dir_path = Path(out_dir)
     out_dir_path.mkdir(parents=True, exist_ok=True)
@@ -162,13 +159,13 @@ def polly_tts_to_mp3(
 
     stream = resp.get("AudioStream")
     if stream is None:
-        raise RuntimeError("Resposta do Polly não veio com AudioStream.")
+        raise RuntimeError("Polly response did not include AudioStream.")
 
     with open(out_path, "wb") as f:
         f.write(stream.read())
 
     if out_path.stat().st_size == 0:
-        raise RuntimeError("Arquivo MP3 gerado ficou vazio.")
+        raise RuntimeError("Generated MP3 file is empty.")
 
     return str(out_path)
 

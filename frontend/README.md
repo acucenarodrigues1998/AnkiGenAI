@@ -24,9 +24,9 @@ streamlit run frontend/app.py
 2. Enter target language and deck name.
 3. Choose an existing deck from DynamoDB (incremental mode) or create a new deck.
 4. Upload one or more image files (`png`, `jpg`, `jpeg`, `webp`, `gif`).
-5. Click `Gerar meu deck`.
+5. Click `Generate my deck`.
 6. Follow progress in the right panel.
-7. Click `Baixar deck` when ready.
+7. Click `Download deck` when ready.
 
 The app also supports:
 - automatic status refresh
@@ -41,4 +41,4 @@ Decks are loaded through backend API route:
 - `GET /decks`
 - optional filter: `GET /decks?language=pt-BR`
 
-In the UI sidebar, click `Carregar decks existentes` (with optional language filter enabled).
+Decks are loaded automatically in the app when target language changes.

@@ -80,7 +80,7 @@ def _init_state() -> None:
     defaults = {
         "api_base_url": "https://YOUR_HTTP_API_URL",
         "language": "en-US",
-        "deck_name": "Meu Deck",
+        "deck_name": "My Deck",
         "deck_mode": "existing",
         "selected_deck_id": "",
         "job_id": "",
@@ -120,7 +120,7 @@ def _upload_images(base_url: str, language: str, deck_name: str, images, timeout
     status_code, body = _api_post(base_url, "/upload-input-images", payload, timeout)
     st.session_state.upload_payload = {"status_code": status_code, "response": body}
     if not _is_success(status_code):
-        _set_error(f"Não foi possível enviar as imagens ({status_code}).")
+        _set_error(f"Could not upload images ({status_code}).")
         return False
     st.session_state.image_folder_key = body.get("image_folder_key", "")
     st.session_state.language_data_key = body.get("language_data_key", "")
@@ -137,7 +137,7 @@ def _create_job(base_url: str, language: str, deck_name: str, image_folder_key: 
     status_code, body = _api_post(base_url, "/jobs", payload, timeout)
     st.session_state.job_payload = {"status_code": status_code, "response": body}
     if not _is_success(status_code):
-        _set_error(f"Não foi possível iniciar a geração ({status_code}).")
+        _set_error(f"Could not start generation ({status_code}).")
         return False
     st.session_state.job_id = body.get("job_id", "")
     return True
@@ -147,7 +147,7 @@ def _refresh_status(base_url: str, job_id: str, timeout: int) -> bool:
     status_code, body = _api_get(base_url, f"/jobs/{job_id}", timeout)
     st.session_state.status_payload = {"status_code": status_code, "response": body}
     if not _is_success(status_code):
-        _set_error(f"Falha ao consultar status ({status_code}).")
+        _set_error(f"Failed to fetch status ({status_code}).")
         return False
     return True
 
@@ -156,7 +156,7 @@ def _refresh_deck(base_url: str, job_id: str, expires_in: int, timeout: int) -> 
     status_code, body = _api_get(base_url, f"/decks/{job_id}?expires_in={expires_in}", timeout)
     st.session_state.deck_payload = {"status_code": status_code, "response": body}
     if not _is_success(status_code):
-        _set_error(f"Falha ao consultar download ({status_code}).")
+        _set_error(f"Failed to fetch download ({status_code}).")
         return False
     return True
 
@@ -174,7 +174,7 @@ def _status_from_payload() -> Tuple[str, str, bool, str]:
 
 
 def _deck_option_label(deck: Dict[str, Any]) -> str:
-    name = (deck.get("deck_name") or "Sem nome").strip()
+    name = (deck.get("deck_name") or "Unnamed").strip()
     language = (deck.get("language") or "-").strip()
     return f"{name} ({language})"
 
@@ -189,7 +189,7 @@ def _load_decks_from_api(base_url: str, language: Optional[str], timeout: int) -
             return [], f"HTTP {status_code}: {body}"
         decks = body.get("decks", [])
         if not isinstance(decks, list):
-            return [], "Resposta inválida em GET /decks"
+            return [], "Invalid response from GET /decks"
         return decks, ""
     except Exception as exc:
         return [], str(exc)
@@ -205,10 +205,10 @@ def _render_progress() -> None:
     ]
 
     if status == "COMPLETED":
-        st.success("Seu deck está pronto.")
+        st.success("Your deck is ready.")
         st.progress(100)
     elif status == "FAILED":
-        st.error("A geração falhou.")
+        st.error("Generation failed.")
         st.progress(100)
     else:
         if stage in stage_order:
@@ -217,10 +217,10 @@ def _render_progress() -> None:
             st.progress(percent)
         else:
             st.progress(5)
-        st.info(f"Status: {status} | Etapa: {stage}")
+        st.info(f"Status: {status} | Stage: {stage}")
 
     if finished and status != "COMPLETED":
-        st.warning(f"Processo finalizado com status: {status}")
+        st.warning(f"Process finished with status: {status}")
     if error_message:
         st.warning(error_message)
 
@@ -253,26 +253,26 @@ def main() -> None:
     _init_state()
 
     st.title("AnkiGenAI")
-    st.caption("Transforme fotos ou prints de suas notas de estudos em um deck Anki com áudio e imagem.")
+    st.caption("Turn photos or screenshots of your study notes into an Anki deck with audio and images.")
 
     with st.sidebar:
-        st.header("Configurações")
+        st.header("Settings")
         st.session_state.api_base_url = _normalize_base_url(
             st.text_input("API Base URL", value=st.session_state.api_base_url)
         )
-        timeout = st.slider("Timeout (segundos)", 10, 300, 120, 10)
-        expires_in = st.slider("Validade do link de download (segundos)", 60, 86400, 3600, 60)
-        st.session_state.autopoll = st.toggle("Atualização automática de status", value=st.session_state.autopoll)
-        st.session_state.show_advanced = st.toggle("Mostrar painel técnico", value=st.session_state.show_advanced)
+        timeout = st.slider("Request timeout (seconds)", 10, 300, 120, 10)
+        expires_in = st.slider("Download link expiration (seconds)", 60, 86400, 3600, 60)
+        st.session_state.autopoll = st.toggle("Automatic status updates", value=st.session_state.autopoll)
+        st.session_state.show_advanced = st.toggle("Show technical panel", value=st.session_state.show_advanced)
 
     left, right = st.columns([1.5, 1])
 
     with left:
-        st.subheader("1. Dados do deck")
+        st.subheader("1. Deck details")
         st.session_state.deck_mode = st.radio(
-            "Deck",
+            "Deck mode",
             options=["existing", "new"],
-            format_func=lambda x: "Usar deck existente" if x == "existing" else "Criar novo deck",
+            format_func=lambda x: "Use existing deck" if x == "existing" else "Create new deck",
             horizontal=True,
         )
 
@@ -280,7 +280,7 @@ def main() -> None:
             decks = st.session_state.available_decks or []
             if decks:
                 selected_id = st.selectbox(
-                    "Selecione o deck",
+                    "Select deck",
                     options=[d.get("deckID", "") for d in decks],
                     format_func=lambda deck_id: _deck_option_label(next((d for d in decks if d.get("deckID") == deck_id), {})),
                 )
@@ -291,51 +291,51 @@ def main() -> None:
                     selected_language = (selected.get("language") or "").strip()
                     if selected_language in SUPPORTED_LANGUAGE_CODES:
                         st.session_state.language = selected_language
-                st.caption("Deck selecionado será incrementado com novos cards.")
+                st.caption("The selected deck will be incremented with new cards.")
             else:
-                st.info("Nenhum deck existente encontrado para o idioma selecionado. Você pode criar um novo deck.")
+                st.info("No existing deck found for the selected language. You can create a new deck.")
         else:
-            st.session_state.deck_name = st.text_input("Nome do novo deck", value=st.session_state.deck_name)
+            st.session_state.deck_name = st.text_input("New deck name", value=st.session_state.deck_name)
 
         current_language_index = SUPPORTED_LANGUAGE_CODES.index(st.session_state.language) if st.session_state.language in SUPPORTED_LANGUAGE_CODES else 0
         st.session_state.language = st.selectbox(
-            "Idioma alvo",
+            "Target language",
             options=SUPPORTED_LANGUAGE_CODES,
             index=current_language_index,
             format_func=lambda code: LANGUAGE_LABELS.get(code, code),
-            help="Idiomas suportados pelo pipeline de áudio atual.",
+            help="Languages supported by the current audio pipeline.",
         )
         _auto_load_decks_for_language(st.session_state.api_base_url, st.session_state.language, timeout)
         if st.session_state.decks_load_error:
-            st.warning(f"Não foi possível carregar decks existentes: {st.session_state.decks_load_error}")
+            st.warning(f"Could not load existing decks: {st.session_state.decks_load_error}")
 
-        st.subheader("2. Imagens")
+        st.subheader("2. Images")
         images = st.file_uploader(
-            "Adicione imagens (png, jpg, jpeg, webp, gif)",
+            "Add images (png, jpg, jpeg, webp, gif)",
             type=["png", "jpg", "jpeg", "webp", "gif"],
             accept_multiple_files=True,
         )
 
         if images:
             total_mb = sum(f.size for f in images) / (1024 * 1024)
-            st.caption(f"{len(images)} arquivo(s) selecionado(s) | {total_mb:.2f} MB")
+            st.caption(f"{len(images)} file(s) selected | {total_mb:.2f} MB")
             preview_cols = st.columns(min(3, len(images)))
             for i, image in enumerate(images[:3]):
                 with preview_cols[i]:
                     st.image(image, caption=image.name, use_container_width=True)
 
-        st.subheader("3. Gerar")
-        if st.button("Gerar meu deck", type="primary", use_container_width=True):
+        st.subheader("3. Generate")
+        if st.button("Generate my deck", type="primary", use_container_width=True):
             _clear_error()
             base_url = st.session_state.api_base_url
             if not base_url or "YOUR_HTTP_API_URL" in base_url:
-                _set_error("Configure a API Base URL antes de continuar.")
+                _set_error("Set a valid API Base URL before continuing.")
             elif not st.session_state.language or not st.session_state.deck_name:
-                _set_error("Preencha idioma e nome do deck.")
+                _set_error("Fill in target language and deck name.")
             elif not images:
-                _set_error("Adicione pelo menos uma imagem.")
+                _set_error("Add at least one image.")
             else:
-                with st.spinner("Enviando imagens e iniciando geração..."):
+                with st.spinner("Uploading images and starting generation..."):
                     ok_upload = _upload_images(base_url, st.session_state.language, st.session_state.deck_name, images, timeout)
                     if ok_upload:
                         ok_job = _create_job(
@@ -348,17 +348,17 @@ def main() -> None:
                         )
                         if ok_job:
                             _refresh_status(base_url, st.session_state.job_id, timeout)
-                            st.success("Geração iniciada com sucesso.")
+                            st.success("Generation started successfully.")
 
         if st.session_state.error_text:
             st.error(st.session_state.error_text)
 
     with right:
-        st.subheader("Acompanhamento")
+        st.subheader("Progress")
         if st.session_state.job_id:
-            st.caption(f"Job em andamento: `{st.session_state.job_id}`")
+            st.caption(f"Current job: `{st.session_state.job_id}`")
         else:
-            st.info("Inicie a geração para acompanhar o progresso automaticamente.")
+            st.info("Start generation to follow progress automatically.")
 
         if st.session_state.status_payload:
             _render_progress()
@@ -367,7 +367,7 @@ def main() -> None:
         if isinstance(deck_response, dict):
             download_url = deck_response.get("download_url")
             if download_url:
-                st.link_button("Baixar deck", download_url, use_container_width=True)
+                st.link_button("Download deck", download_url, use_container_width=True)
 
         if st.session_state.autopoll and st.session_state.job_id and st.session_state.api_base_url:
             status, _, finished, _ = _status_from_payload()
@@ -381,14 +381,14 @@ def main() -> None:
 
     if st.session_state.show_advanced:
         st.divider()
-        st.subheader("Painel técnico")
+        st.subheader("Technical panel")
         t1, t2 = st.columns(2)
         with t1:
             st.text_input("image_folder_key", value=st.session_state.image_folder_key, disabled=True)
             st.text_input("language_data_key", value=st.session_state.language_data_key, disabled=True)
             st.text_input("job_id", value=st.session_state.job_id, disabled=True)
         with t2:
-            st.caption("Respostas de API")
+            st.caption("API responses")
             st.json(
                 {
                     "upload": st.session_state.upload_payload,

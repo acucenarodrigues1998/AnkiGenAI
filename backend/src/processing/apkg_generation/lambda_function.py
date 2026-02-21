@@ -143,7 +143,7 @@ def build_sentence_model(prefix: str = "FF") -> genanki.Model:
                 "afmt": """
 {{FrontSide}}
 <hr id="answer">
-<div class="translation-label">Tradução</div>
+<div class="translation-label">Translation</div>
 <div class="translation">{{Translation}}</div>
 <div class="hint">{{Hint}}</div>
 """.strip(),
