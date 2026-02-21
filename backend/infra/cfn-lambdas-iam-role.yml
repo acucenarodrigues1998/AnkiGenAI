@@ -57,6 +57,16 @@ Resources:
                 Action:
                   - lambda:InvokeFunction
                 Resource: arn:aws:lambda:*:*:function:*
+        - PolicyName: PollySynthesizeSpeechPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: AllowPollySynthesizeSpeech
+                Effect: Allow
+                Action:
+                  - polly:SynthesizeSpeech
+                  - polly:DescribeVoices
+                Resource: "*"
         - PolicyName: SqsJobQueueAccessPolicy
           PolicyDocument:
             Version: '2012-10-17'

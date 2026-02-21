@@ -40,6 +40,24 @@ DEFAULT_VOICES = {
 }
 
 
+LANGUAGE_NAME_TO_CODE = {
+    "english": "en-US",
+    "french": "fr-FR",
+    "francais": "fr-FR",
+    "français": "fr-FR",
+    "spanish": "es-ES",
+    "espanol": "es-ES",
+    "español": "es-ES",
+    "portuguese": "pt-BR",
+    "portugues": "pt-BR",
+    "português": "pt-BR",
+    "german": "de",
+    "italian": "it",
+    "japanese": "ja",
+    "korean": "ko",
+}
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -164,6 +182,34 @@ def resolve_voice(target_language: str) -> dict:
     return {"voice": "Joanna", "engine": "standard"}
 
 
+def normalize_language_code(value: str) -> str:
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+
+    normalized = raw.replace("_", "-")
+    if normalized in DEFAULT_VOICES:
+        return normalized
+
+    lower = normalized.lower()
+    if lower in LANGUAGE_NAME_TO_CODE:
+        return LANGUAGE_NAME_TO_CODE[lower]
+
+    # Try common BCP-47 casing normalization (e.g. fr-fr -> fr-FR)
+    parts = normalized.split("-")
+    if len(parts) == 2:
+        candidate = f"{parts[0].lower()}-{parts[1].upper()}"
+        if candidate in DEFAULT_VOICES:
+            return candidate
+        if parts[0].lower() in DEFAULT_VOICES:
+            return parts[0].lower()
+        return candidate
+
+    if lower in DEFAULT_VOICES:
+        return lower
+    return normalized
+
+
 def _generate_audio_field(
     polly_client,
     *,
@@ -173,6 +219,7 @@ def _generate_audio_field(
     out_dir: str,
     voice: str,
     engine: str,
+    language_code: Optional[str],
     card_index: int,
     filename_suffix: str,
     job_id: str,
@@ -188,7 +235,7 @@ def _generate_audio_field(
         out_dir=out_dir,
         voice_id=voice,
         engine=engine,  # type: ignore[arg-type]
-        language_code=None,
+        language_code=language_code,
         text_type="text",
         filename_hint=f"card_{card_index}_{filename_suffix}",
         cache=True,
@@ -225,7 +272,8 @@ def add_audio_paths(
         raise ValueError("payload precisa ter cards em 'themes[].cards'")
 
     target_language = payload.get("target_language") or payload.get("language") or ""
-    vc = resolve_voice(target_language)
+    language_code = normalize_language_code(payload.get("language_code") or target_language or payload.get("language") or "")
+    vc = resolve_voice(language_code or target_language)
     job_id = payload.get("job_id", "job")
 
     for i, card in enumerate(_iter_payload_cards(payload), start=1):
@@ -237,6 +285,7 @@ def add_audio_paths(
             out_dir=out_dir,
             voice=vc["voice"],
             engine=vc["engine"],
+            language_code=language_code or None,
             card_index=i,
             filename_suffix="main",
             job_id=job_id,
@@ -249,6 +298,7 @@ def add_audio_paths(
             out_dir=out_dir,
             voice=vc["voice"],
             engine=vc["engine"],
+            language_code=language_code or None,
             card_index=i,
             filename_suffix="front",
             job_id=job_id,
@@ -261,6 +311,7 @@ def add_audio_paths(
             out_dir=out_dir,
             voice=vc["voice"],
             engine=vc["engine"],
+            language_code=language_code or None,
             card_index=i,
             filename_suffix="a",
             job_id=job_id,
@@ -273,6 +324,7 @@ def add_audio_paths(
             out_dir=out_dir,
             voice=vc["voice"],
             engine=vc["engine"],
+            language_code=language_code or None,
             card_index=i,
             filename_suffix="b",
             job_id=job_id,
@@ -280,7 +332,7 @@ def add_audio_paths(
 
     payload["tts_meta"] = {
         "provider": "amazon_polly",
-        "target_language": target_language,
+        "target_language": language_code or target_language,
         "voice_id": vc["voice"],
         "engine": vc["engine"],
     }

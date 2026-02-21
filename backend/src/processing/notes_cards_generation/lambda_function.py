@@ -182,14 +182,18 @@ Rules for language_code:
 Group the content into clear themes.
 
 For EACH theme:
-- Generate at least 5 natural sentences.
-- Sentences must:
-  - Sound native and realistic
-  - Represent the core vocabulary of the theme
-  - Include meaningful variations
-  - Include at least one natural irregularity or exception when relevant
-  - Vary structure (statements, negation, questions, etc.)
-  - Be pedagogically representative of the theme
+- Generate between 5 and 10 sentences (inclusive).
+- The maximum number of accepted cards is 30.
+- You have full freedom to select or create only the best sentences for learning.
+- Do NOT try to be exhaustive.
+- Prefer high-quality, representative, natural sentences over quantity.
+
+Sentence quality rules:
+- Sound native and realistic (not robotic, not textbook-y).
+- Represent the core vocabulary and typical situations of the theme.
+- Include meaningful variation (at least: statement + question OR negation).
+- Avoid near-duplicates and trivial rephrasings.
+- Keep sentences short to medium length unless the theme requires longer ones.
 
 Do NOT:
 - Explain grammar
@@ -197,6 +201,7 @@ Do NOT:
 - Separate vocabulary and grammar
 - Provide rules
 - Provide meta commentary
+
 
 ━━━━━━━━━━━━━━━━━━
 3) CARD STRUCTURE
@@ -230,8 +235,8 @@ The query must retrieve a clear, concrete image.
 5) OUTPUT RULES
 ━━━━━━━━━━━━━━━━━━
 
-- Minimum 5 sentences per theme
-- No maximum card count limit
+- Each theme MUST have 5–10 cards.
+- Each deck MUST have at maximum 30 cards.
 - Only generate strong, meaningful sentences
 - No duplicates
 - No explanations
