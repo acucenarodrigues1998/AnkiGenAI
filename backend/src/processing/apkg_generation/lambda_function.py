@@ -132,7 +132,7 @@ def build_sentence_model(prefix: str = "FF") -> genanki.Model:
         ],
         templates=[
             {
-                "name": "Sentence",
+                "name": "Target → PT",
                 "qfmt": """
 <div class="front">
   <div class="img">{{Image}}</div>
@@ -147,7 +147,24 @@ def build_sentence_model(prefix: str = "FF") -> genanki.Model:
 <div class="translation">{{Translation}}</div>
 <div class="hint">{{Hint}}</div>
 """.strip(),
-            }
+            },
+            {
+                "name": "PT → Target",
+                "qfmt": """
+<div class="front">
+  <div class="img">{{Image}}</div>
+  <div class="sentence">{{Translation}}</div>
+</div>
+""".strip(),
+                "afmt": """
+{{FrontSide}}
+<hr id="answer">
+<div class="translation-label">Answer</div>
+<div class="translation">{{Sentence}}</div>
+<div class="audio">{{Audio}}</div>
+<div class="hint">{{Hint}}</div>
+""".strip(),
+            },
         ],
         css="""
 .card { font-family: Arial; text-align: center; color: #111; }
