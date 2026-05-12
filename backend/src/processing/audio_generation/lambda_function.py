@@ -48,10 +48,21 @@ LANGUAGE_NAME_TO_CODE = {
     "espanol": "es-ES",
     "portuguese": "pt-BR",
     "portugues": "pt-BR",
-    "german": "de",
-    "italian": "it",
-    "japanese": "ja",
-    "korean": "ko",
+    "german": "de-DE",
+    "italian": "it-IT",
+    "japanese": "ja-JP",
+    "korean": "ko-KR",
+}
+
+BARE_CODE_TO_LOCALE = {
+    "en": "en-US",
+    "es": "es-ES",
+    "fr": "fr-FR",
+    "de": "de-DE",
+    "it": "it-IT",
+    "pt": "pt-BR",
+    "ja": "ja-JP",
+    "ko": "ko-KR",
 }
 
 
@@ -185,12 +196,16 @@ def normalize_language_code(value: str) -> str:
         return ""
 
     normalized = raw.replace("_", "-")
-    if normalized in DEFAULT_VOICES:
-        return normalized
 
     lower = normalized.lower()
     if lower in LANGUAGE_NAME_TO_CODE:
         return LANGUAGE_NAME_TO_CODE[lower]
+
+    if lower in BARE_CODE_TO_LOCALE:
+        return BARE_CODE_TO_LOCALE[lower]
+
+    if normalized in DEFAULT_VOICES:
+        return normalized
 
     # Try common BCP-47 casing normalization (e.g. fr-fr -> fr-FR)
     parts = normalized.split("-")
@@ -198,12 +213,10 @@ def normalize_language_code(value: str) -> str:
         candidate = f"{parts[0].lower()}-{parts[1].upper()}"
         if candidate in DEFAULT_VOICES:
             return candidate
-        if parts[0].lower() in DEFAULT_VOICES:
-            return parts[0].lower()
+        if parts[0].lower() in BARE_CODE_TO_LOCALE:
+            return BARE_CODE_TO_LOCALE[parts[0].lower()]
         return candidate
 
-    if lower in DEFAULT_VOICES:
-        return lower
     return normalized
 
 
